@@ -1,0 +1,5 @@
+*_raw.txt
+__pycache__/
+/ratings.json
+/fit.json
+/slate.json
