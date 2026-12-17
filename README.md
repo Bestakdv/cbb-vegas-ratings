@@ -2,27 +2,29 @@
 
 **Power ratings for all 365 NCAA Division I men's basketball teams, reverse-engineered from betting markets.**
 
+**Live dashboard: [bestakdv.github.io/cbb-vegas-ratings](https://bestakdv.github.io/cbb-vegas-ratings/)**
+
 KenPom and EvanMiya rate teams from box scores. This project takes the opposite approach: it treats every Vegas closing line as an expert forecast and solves for the team strengths that best explain the whole market at once. The result is a KenPom-style table (adjusted offense, defense, margin, tempo proxy, strength of schedule, luck) built without a single box score, plus a matchup predictor and a weekly automated refresh.
 
-![Pipeline](https://img.shields.io/badge/pipeline-automated%20weekly-2ea44f) ![Teams](https://img.shields.io/badge/teams-365-blue) ![Games](https://img.shields.io/badge/lined%20games-1%2C400%2B-blue) ![Fit](https://img.shields.io/badge/spread%20fit-1.73%20pts%20RMSE-orange)
+[![Weekly refresh](https://github.com/Bestakdv/cbb-vegas-ratings/actions/workflows/weekly-refresh.yml/badge.svg)](https://github.com/Bestakdv/cbb-vegas-ratings/actions/workflows/weekly-refresh.yml) ![Teams](https://img.shields.io/badge/teams-365-blue) ![Games](https://img.shields.io/badge/lined%20games-1%2C400%2B-blue) ![Fit](https://img.shields.io/badge/spread%20fit-1.73%20pts%20RMSE-orange)
 
 ## Highlights
 
-- **Built a full data pipeline** that pulls every D1 game of the season (about 1,800 so far) and its closing DraftKings spread and total from ESPN's public API, 12 requests in parallel, in about a minute.
-- **Formulated team strength as a weighted ridge regression** with roughly 1,300 parameters (offense and defense for every team that appears, a league average and a home-court term) and solved it with a hand-written Cholesky decomposition in plain JavaScript. No numerical libraries.
+- **Built a full data pipeline** that pulls every D1 game of the season (about 1,800 so far) and its closing DraftKings spread and total from ESPN's public API, 12 requests in parallel, in under a minute.
+- **Formulated team strength as a weighted ridge regression** with roughly 1,300 parameters (offense and defense for every team that appears, a league average and a home-court term) and solved it with a hand-written Cholesky decomposition in plain JavaScript (Node). No numerical libraries.
 - **Reproduces the betting market closely:** the fitted ratings rebuild the actual closing spreads with a 1.73-point RMSE and totals with 3.32 points, across 1,418 lined games (as of Dec 2, 2026).
 - **Recovers known structure from the data alone,** for example a home-court advantage of about 3.4 points, in line with standard college basketball estimates.
 - **Designed a "Swing" metric** that measures how inconsistent each team is relative to market expectations, and flags the most hit-or-miss teams.
-- **Shipped it as a live dashboard** (sortable rankings, matchup predictor, conference chart, daily slate) that refreshes itself every Saturday through a scheduled job and commits each week's data to this repo, building a dated history of every team's rating.
+- **Shipped it as a live dashboard** on GitHub Pages (sortable rankings, matchup predictor, conference chart, daily slate) that refreshes itself every Saturday through a GitHub Actions workflow and commits each week's data to this repo, building a dated history of every team's rating.
 
 ## How it works
 
 ```mermaid
 flowchart LR
     A[ESPN scoreboard API<br/>every D1 game] --> B[ESPN summary API<br/>closing spread + total]
-    B --> C[pipeline.js<br/>implied scores, ridge fit,<br/>team stats]
+    B --> C[fetch_and_fit.mjs<br/>implied scores, ridge fit,<br/>team stats]
     C --> D[build.py<br/>ranks, swing flags,<br/>slate projections]
-    D --> E[Live dashboard]
+    D --> E[GitHub Pages dashboard]
     D --> F[data/YYYY-MM-DD/<br/>weekly snapshot commit]
 ```
 
@@ -88,17 +90,24 @@ Full weekly snapshots are in [`data/`](data/).
 
 | Path | Purpose |
 | --- | --- |
-| `pipeline.js` | Data collection, regression and per-team stats. Runs in a browser tab on `site.api.espn.com` and leaves pipe-delimited output in `window.__cbb.out` |
+| `scripts/fetch_and_fit.mjs` | Data collection, regression and per-team stats (Node 20, no dependencies). Writes pipe-delimited `fit_raw.txt`, `ratings_raw.txt` and `slate_raw.txt` |
+| `pipeline.js` | Legacy browser version of the same pipeline, kept for reference |
 | `build.py` | Validates that output, computes ranks and swing flags, projects the day's games and writes `ratings.json`, `fit.json` and `slate.json` (each `{rows, meta}`, with the generating code embedded in `meta` for reproducibility) |
 | `data/YYYY-MM-DD/` | Published data from each weekly refresh |
+| `docs/` | The dashboard (static HTML, CSS and vanilla JS with d3), served by GitHub Pages. `docs/data/` holds the latest refresh |
+| `.github/workflows/weekly-refresh.yml` | The weekly GitHub Actions job |
 
 ## Running it
 
-1. Open `https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard` in a browser, paste `pipeline.js` into the console, and wait until `__cbb.phase === 'done'` (about a minute).
-2. Save `__cbb.out.fit`, `__cbb.out.ratings` and `__cbb.out.slate` to `fit_raw.txt`, `ratings_raw.txt` and `slate_raw.txt`.
-3. Run `python3 build.py`. It refuses to write output if the data looks incomplete (fewer than 300 teams, malformed rows or duplicate names).
+Locally (Node 20+ and Python 3, no packages to install):
 
-The pipeline runs in the browser because the API is reached from a normal browsing session; `build.py` uses only the Python standard library.
+```bash
+node scripts/fetch_and_fit.mjs && python build.py
+```
+
+The first command pulls every game and line and fits the model (under a minute); the second writes `ratings.json`, `fit.json` and `slate.json`. `build.py` refuses to write output if the data looks incomplete (fewer than 300 teams, malformed rows or duplicate names), and the fetch script stops if more than 10% of requests fail. To preview the dashboard with fresh data, copy the three files into `docs/data/` and run `python -m http.server` from `docs/`.
+
+On GitHub, the [weekly refresh workflow](.github/workflows/weekly-refresh.yml) runs every Saturday at 12:31 AM Eastern (and on demand from the Actions tab). It runs the same two commands, copies the JSON into `data/YYYY-MM-DD/` and `docs/data/`, and commits the result, which redeploys the dashboard.
 
 ## Limitations and next steps
 
@@ -109,7 +118,7 @@ The pipeline runs in the browser because the API is reached from a normal browsi
 
 ## Tech
 
-JavaScript (ES2022, Fetch API, concurrency, linear algebra from scratch) · Python 3 (standard library) · REST APIs · weighted ridge regression · scheduled automation · Git-based data versioning
+JavaScript (Node 20, Fetch API, concurrency, linear algebra from scratch) · Python 3 (standard library) · REST APIs · weighted ridge regression · GitHub Actions · GitHub Pages · d3 · Git-based data versioning
 
 ## License
 
