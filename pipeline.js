@@ -1,3 +1,5 @@
+// LEGACY BROWSER VERSION. Kept for reference only: the weekly refresh now runs scripts/fetch_and_fit.mjs
+// (same math, standalone Node 20). The original instructions follow.
 // CBB Vegas-implied ratings pipeline. Run in the Claude desktop built-in browser on a tab at
 // https://site.api.espn.com/ . Starts in the background; poll window.__cbb.phase until 'done',
 // then read window.__cbb.out.fit / .ratings / .slate (pipe-delimited text).
