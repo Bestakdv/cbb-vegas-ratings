@@ -1,0 +1,60 @@
+name: Weekly refresh
+
+on:
+  schedule:
+    - cron: "31 5 * * 6" # Saturday 05:31 UTC = 12:31 AM Eastern (1:31 AM during daylight time)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Fetch games and lines, fit ratings
+        run: node scripts/fetch_and_fit.mjs
+
+      - name: Build JSON
+        run: python build.py
+
+      - name: Copy into dated snapshot and site data
+        id: copy
+        run: |
+          DATE=$(python -c "import json; print(json.load(open('fit.json'))['rows'][0]['through'])")
+          TOP=$(python -c "import json; r=json.load(open('ratings.json'))['rows'][0]; print(f\"{r['team']} {r['adjem']:+.2f}\")")
+          mkdir -p "data/$DATE" docs/data
+          cp ratings.json fit.json slate.json "data/$DATE/"
+          cp ratings.json fit.json slate.json docs/data/
+          echo "date=$DATE" >> "$GITHUB_OUTPUT"
+          echo "top=$TOP" >> "$GITHUB_OUTPUT"
+
+      - name: Commit and push
+        env:
+          DATE: ${{ steps.copy.outputs.date }}
+          TOP: ${{ steps.copy.outputs.top }}
+        run: |
+          git config user.name "Alexander Yefimenko"
+          git config user.email "86662969+Bestakdv@users.noreply.github.com"
+          git add "data/$DATE" docs/data
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+            exit 0
+          fi
+          git commit -m "Weekly refresh $DATE: #1 $TOP"
+          git push
