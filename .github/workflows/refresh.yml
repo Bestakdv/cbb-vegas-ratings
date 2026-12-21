@@ -1,15 +1,20 @@
-name: Weekly refresh
+name: Daily refresh
 
 on:
   schedule:
-    - cron: "31 5 * * 6" # Saturday 05:31 UTC = 12:31 AM Eastern (1:31 AM during daylight time)
+    - cron: "31 16 * * *" # daily 16:31 UTC = 11:31 AM Eastern (12:31 PM during daylight time)
   workflow_dispatch:
+    inputs:
+      snapshot:
+        description: "Also save a dated snapshot in data/DATE/ (always on Saturdays)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
-  group: weekly-refresh
+  group: refresh
   cancel-in-progress: false
 
 jobs:
@@ -33,14 +38,21 @@ jobs:
       - name: Build JSON
         run: python build.py
 
-      - name: Copy into dated snapshot and site data
+      - name: Copy into site data (and dated snapshot on Saturdays)
         id: copy
         run: |
           DATE=$(python -c "import json; print(json.load(open('fit.json'))['rows'][0]['through'])")
           TOP=$(python -c "import json; r=json.load(open('ratings.json'))['rows'][0]; print(f\"{r['team']} {r['adjem']:+.2f}\")")
-          mkdir -p "data/$DATE" docs/data
-          cp ratings.json fit.json slate.json "data/$DATE/"
+          DOW=$(python -c "import datetime; print(datetime.date.fromisoformat('$DATE').isoweekday())")
+          mkdir -p docs/data
           cp ratings.json fit.json slate.json docs/data/
+          if [ "$DOW" = "6" ] || [ "${{ inputs.snapshot }}" = "true" ]; then
+            mkdir -p "data/$DATE"
+            cp ratings.json fit.json slate.json "data/$DATE/"
+            echo "kind=Weekly" >> "$GITHUB_OUTPUT"
+          else
+            echo "kind=Daily" >> "$GITHUB_OUTPUT"
+          fi
           echo "date=$DATE" >> "$GITHUB_OUTPUT"
           echo "top=$TOP" >> "$GITHUB_OUTPUT"
 
@@ -48,13 +60,16 @@ jobs:
         env:
           DATE: ${{ steps.copy.outputs.date }}
           TOP: ${{ steps.copy.outputs.top }}
+          KIND: ${{ steps.copy.outputs.kind }}
         run: |
           git config user.name "Alexander Yefimenko"
           git config user.email "86662969+Bestakdv@users.noreply.github.com"
-          git add "data/$DATE" docs/data
+          git add docs/data
+          if [ -d "data/$DATE" ]; then git add "data/$DATE"; fi
           if git diff --cached --quiet; then
             echo "No data changes to commit."
             exit 0
           fi
-          git commit -m "Weekly refresh $DATE: #1 $TOP"
+          git commit -m "$KIND refresh $DATE: #1 $TOP"
+          git pull --rebase
           git push
