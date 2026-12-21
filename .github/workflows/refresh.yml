@@ -3,6 +3,7 @@ name: Daily refresh
 on:
   schedule:
     - cron: "31 16 * * *" # daily 16:31 UTC = 11:31 AM Eastern (12:31 PM during daylight time)
+    - cron: "31 18 * * *" # backup 2 hours later in case GitHub delays or drops the first run; commits nothing if data is unchanged
   workflow_dispatch:
     inputs:
       snapshot:
