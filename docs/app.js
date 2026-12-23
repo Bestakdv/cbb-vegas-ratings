@@ -1,23 +1,9 @@
 // CBB Vegas Ratings dashboard. Reads data/ratings.json, fit.json and slate.json.
 // All data is rendered with textContent, never innerHTML.
-'use strict';
+import { $, el } from './dom.js';
+import { initTabs } from './tabs.js';
 
 const MINUS = '\u2212';
-const $ = (id) => document.getElementById(id);
-
-// el('td', {className: 'num', text: '1.0'}, [children])
-function el(tag, props = {}, kids = []) {
-  const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v == null) continue;
-    if (k === 'text') n.textContent = v;
-    else if (k === 'attrs') for (const [a, av] of Object.entries(v)) n.setAttribute(a, av);
-    else n[k] = v;
-  }
-  for (const c of kids) if (c != null) n.append(c);
-  return n;
-}
-
 const fix = (v, d) => (v == null || isNaN(v) ? '-' : Math.abs(v).toFixed(d));
 const num = (v, d) => (v == null || isNaN(v) ? '-' : (v < 0 ? MINUS : '') + fix(v, d));
 const sgn = (v, d) => {
@@ -250,9 +236,9 @@ function showConferenceTeams(conf) {
   $('onlyswing').checked = false;
   $('conf').value = conf;
   renderRows();
+  openTab('teams');
   $('rank-wrap').scrollTo(0, 0);
   $('conf').focus({ preventScroll: true });
-  $('teams').scrollIntoView();
 }
 
 function renderConferenceTable(data) {
@@ -342,6 +328,8 @@ function renderSlate(rows, fit) {
 }
 
 /* ---------- boot ---------- */
+const openTab = initTabs(hideTip);
+
 async function main() {
   try {
     const get = (n) => fetch(`data/${n}.json`, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(`${n}.json: HTTP ${r.status}`); return r.json(); });
@@ -355,7 +343,9 @@ async function main() {
     renderConferenceTable(conferences);
     if (window.d3) initConferenceChart(conferences);
   } catch (err) {
-    $('summary').textContent = `Could not load the ratings data (${err.message}).`;
+    $('through').textContent = 'Ratings unavailable';
+    $('load-error').hidden = false;
+    $('load-error').textContent = `Could not load the ratings data (${err.message}).`;
     console.error(err);
   }
 }

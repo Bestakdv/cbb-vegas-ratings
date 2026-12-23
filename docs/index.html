@@ -4,85 +4,90 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CBB Vegas Ratings</title>
-<meta name="description" content="NCAA Division I men's basketball team and conference rankings based on market spreads and totals.">
+<meta name="description" content="NCAA Division I men's basketball team and conference rankings and matchup predictions based on market spreads and totals.">
 <meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="basketball.svg">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
-<script src="app.js" defer></script>
+<script type="module" src="app.js"></script>
 </head>
 <body>
-<main>
-  <header class="top">
-    <h1>CBB Vegas Ratings</h1>
-    <p class="summary" id="summary">Loading ratings...</p>
-    <p class="through" id="through"></p>
-    <nav aria-label="Dashboard">
-      <a href="#teams">Team rankings</a>
-      <a href="#conferences">Conference rankings</a>
-      <a href="#matchup">Matchup predictor</a>
-      <a href="#games">Slate</a>
-      <a href="#how">How it works</a>
-    </nav>
-  </header>
-
-  <section class="kpis" id="kpis" aria-label="Model summary"></section>
-
-  <section class="card" id="teams" aria-labelledby="h-rankings">
-    <h2 id="h-rankings">Team rankings</h2>
-    <div class="filters">
-      <label class="field"><span>Search</span><input type="search" id="q" placeholder="Team name" autocomplete="off"></label>
-      <label class="field"><span>Conference</span><select id="conf"><option value="">All conferences</option></select></label>
-      <label class="check"><input type="checkbox" id="onlyswing"> Only ⚡ teams</label>
-      <span class="count" id="count" aria-live="polite"></span>
+<header class="masthead">
+  <div class="container">
+    <div class="brand">
+      <img class="ball" src="basketball.svg" alt="" width="36" height="36">
+      <h1>CBB Vegas Ratings</h1>
+      <p id="through">Loading ratings...</p>
     </div>
-    <div class="table-wrap" id="rank-wrap">
-      <table class="rankings" id="rankings">
-        <thead><tr id="rank-head"></tr></thead>
-        <tbody id="rank-body"></tbody>
-      </table>
+    <div class="tabs" role="tablist" aria-label="Dashboard">
+      <button role="tab" id="tab-teams" aria-controls="panel-teams" aria-selected="true">Teams</button>
+      <button role="tab" id="tab-conferences" aria-controls="panel-conferences" aria-selected="false">Conferences</button>
+      <button role="tab" id="tab-matchup" aria-controls="panel-matchup" aria-selected="false">Matchup</button>
+      <button role="tab" id="tab-games" aria-controls="panel-games" aria-selected="false">Slate</button>
+      <button role="tab" id="tab-how" aria-controls="panel-how" aria-selected="false">How it works</button>
     </div>
-    <p class="note">⚡ marks the top 15% by Swing among teams with at least 5 completed games with lines. Tap it for details. Small gray numbers are national ranks.</p>
+  </div>
+</header>
+<main class="container">
+  <p id="load-error" role="alert" hidden></p>
+  <section id="panel-teams" role="tabpanel" aria-labelledby="tab-teams" tabindex="0">
+    <p class="summary" id="summary"></p>
+    <div class="kpis" id="kpis" role="group" aria-label="Model summary"></div>
+    <div class="card">
+      <h2 id="h-rankings">Team rankings</h2>
+      <div class="filters">
+        <label class="field"><span>Search</span><input type="search" id="q" placeholder="Team name" autocomplete="off"></label>
+        <label class="field"><span>Conference</span><select id="conf"><option value="">All conferences</option></select></label>
+        <label class="check"><input type="checkbox" id="onlyswing"> Only ⚡ teams</label>
+        <span class="count" id="count" aria-live="polite"></span>
+      </div>
+      <div class="table-wrap" id="rank-wrap">
+        <table class="rankings" id="rankings">
+          <thead><tr id="rank-head"></tr></thead>
+          <tbody id="rank-body"></tbody>
+        </table>
+      </div>
+      <p class="note">⚡ marks the top 15% by Swing among teams with at least 5 completed games with lines. Tap it for details. Small gray numbers are national ranks.</p>
+    </div>
   </section>
 
-  <div class="two">
-    <section class="card" id="matchup" aria-labelledby="h-match">
-      <h2 id="h-match">Matchup predictor</h2>
-      <div class="filters">
-        <label class="field"><span>Team A</span><select id="ta"></select></label>
-        <label class="field"><span>Team B</span><select id="tb"></select></label>
-      </div>
-      <fieldset class="site" id="site">
-        <legend>Site</legend>
-        <label><input type="radio" name="site" value="n" checked> Neutral</label>
-        <label><input type="radio" name="site" value="a"> <span id="site-a">Team A home</span></label>
-        <label><input type="radio" name="site" value="b"> <span id="site-b">Team B home</span></label>
-      </fieldset>
-      <div class="pred" id="pred" aria-live="polite"></div>
-    </section>
+  <section class="card" id="panel-matchup" role="tabpanel" aria-labelledby="tab-matchup" tabindex="0" hidden>
+    <h2 id="h-match">Matchup predictor</h2>
+    <div class="filters">
+      <label class="field"><span>Team A</span><select id="ta"></select></label>
+      <label class="field"><span>Team B</span><select id="tb"></select></label>
+    </div>
+    <fieldset class="site" id="site">
+      <legend>Site</legend>
+      <label><input type="radio" name="site" value="n" checked> Neutral</label>
+      <label><input type="radio" name="site" value="a"> <span id="site-a">Team A home</span></label>
+      <label><input type="radio" name="site" value="b"> <span id="site-b">Team B home</span></label>
+    </fieldset>
+    <div class="pred" id="pred" aria-live="polite"></div>
+  </section>
 
-    <section class="card" id="conferences" aria-labelledby="h-conf">
-      <div class="conf-heading">
-        <h2 id="h-conf">Conference rankings</h2>
-        <button type="button" id="conf-toggle" aria-controls="conf-wrap conf-chart" hidden>Show chart</button>
+  <section class="card" id="panel-conferences" role="tabpanel" aria-labelledby="tab-conferences" tabindex="0" hidden>
+    <div class="conf-heading">
+      <h2 id="h-conf">Conference rankings</h2>
+      <button type="button" id="conf-toggle" aria-controls="conf-wrap conf-chart" hidden>Show chart</button>
+    </div>
+    <p class="note">Ranked by average AdjEM. Each team counts equally.</p>
+    <div id="conf-wrap">
+      <p class="note">Select a conference to see its teams.</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="h-conf">
+        <table id="conf-table" aria-labelledby="h-conf">
+          <thead><tr>
+            <th class="num">Rank</th><th>Conference</th><th class="num">Avg AdjEM</th>
+            <th class="num">Teams</th><th>Top team (AdjEM)</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
       </div>
-      <p class="note">Ranked by average AdjEM. Each team counts equally.</p>
-      <div id="conf-wrap">
-        <p class="note">Select a conference to see its teams.</p>
-        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="h-conf">
-          <table id="conf-table" aria-labelledby="h-conf">
-            <thead><tr>
-              <th class="num">Rank</th><th>Conference</th><th class="num">Avg AdjEM</th>
-              <th class="num">Teams</th><th>Top team (AdjEM)</th>
-            </tr></thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-      <div id="conf-chart" class="chart" hidden></div>
-    </section>
-  </div>
+    </div>
+    <div id="conf-chart" class="chart" hidden></div>
+  </section>
 
-  <section class="card" id="games" aria-labelledby="h-slate">
+  <section class="card" id="panel-games" role="tabpanel" aria-labelledby="tab-games" tabindex="0" hidden>
     <h2 id="h-slate">Today's slate</h2>
     <p class="note" id="slate-note"></p>
     <div class="table-wrap short" id="slate-wrap">
@@ -96,7 +101,7 @@
     </div>
   </section>
 
-  <section class="card" id="how" aria-labelledby="h-how">
+  <section class="card" id="panel-how" role="tabpanel" aria-labelledby="tab-how" tabindex="0" hidden>
     <h2 id="h-how">How it works</h2>
     <div class="guide">
       <div>
@@ -130,7 +135,7 @@
   </section>
 
   <footer>
-    <p>Spreads and totals come from ESPN. GitHub Actions refreshes the dashboard daily and saves a weekly snapshot. <a href="https://github.com/Bestakdv/cbb-vegas-ratings">Source and snapshots on GitHub</a>.</p>
+    <p>Spreads and totals come from ESPN. Ratings refresh daily with weekly snapshots. <a href="https://github.com/Bestakdv/cbb-vegas-ratings">Source and snapshots on GitHub</a>.</p>
   </footer>
 </main>
 <div id="tip" class="tip" role="tooltip" hidden></div>
