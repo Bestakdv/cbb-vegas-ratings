@@ -1,14 +1,22 @@
 export const $ = (id) => document.getElementById(id);
 
-// el('td', {className: 'num', text: '1.0'}, [children])
-export function el(tag, props = {}, kids = []) {
-  const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v == null) continue;
-    if (k === 'text') n.textContent = v;
-    else if (k === 'attrs') for (const [a, av] of Object.entries(v)) n.setAttribute(a, av);
-    else n[k] = v;
+// Keep text content separate from DOM properties and HTML attributes.
+export function el(tag, props = {}, children = []) {
+  const element = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value == null) continue;
+    if (key === 'text') {
+      element.textContent = value;
+    } else if (key === 'attrs') {
+      for (const [name, attribute] of Object.entries(value)) {
+        element.setAttribute(name, attribute);
+      }
+    } else {
+      element[key] = value;
+    }
   }
-  for (const c of kids) if (c != null) n.append(c);
-  return n;
+  for (const child of children) {
+    if (child != null) element.append(child);
+  }
+  return element;
 }
