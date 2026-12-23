@@ -4,33 +4,36 @@
 
 **Live dashboard: [bestakdv.github.io/cbb-vegas-ratings](https://bestakdv.github.io/cbb-vegas-ratings/)**
 
-KenPom and EvanMiya rate teams from box scores. This project takes the opposite approach: it treats every Vegas closing line as an expert forecast and solves for the team strengths that best explain the whole market at once. The result is a KenPom-style table (adjusted offense, defense, margin, tempo proxy, strength of schedule, luck) built without a single box score, plus a matchup predictor and a daily automated refresh.
+This project estimates team strength from market spreads and totals. The dashboard ranks teams and conferences, projects matchups and refreshes daily. Final scores determine records and performance against the market. They never enter the strength fit.
 
 [![Daily refresh](https://github.com/Bestakdv/cbb-vegas-ratings/actions/workflows/refresh.yml/badge.svg)](https://github.com/Bestakdv/cbb-vegas-ratings/actions/workflows/refresh.yml) ![Teams](https://img.shields.io/badge/teams-365-blue) ![Games](https://img.shields.io/badge/lined%20games-1%2C400%2B-blue) ![Fit](https://img.shields.io/badge/spread%20fit-1.73%20pts%20RMSE-orange)
 
 ## Highlights
 
-- **Built a full data pipeline** that pulls every D1 game of the season (about 1,800 so far) and its closing DraftKings spread and total from ESPN's public API, 12 requests in parallel, in under a minute.
+- **Built a full data pipeline** that pulls D1 games and available spreads and totals from ESPN's public API, 12 requests in parallel.
 - **Formulated team strength as a weighted ridge regression** with roughly 1,300 parameters (offense and defense for every team that appears, a league average and a home-court term) and solved it with a hand-written Cholesky decomposition in plain JavaScript (Node). No numerical libraries.
-- **Reproduces the betting market closely:** the fitted ratings rebuild the actual closing spreads with a 1.73-point RMSE and totals with 3.32 points, across 1,418 lined games (as of Dec 2, 2026).
+- **Measured market fit** across 1,418 lined games as of Dec 2, 2026. The ratings reproduced spreads with a 1.73-point RMSE and totals with a 3.32-point RMSE.
 - **Recovers known structure from the data alone,** for example a home-court advantage of about 3.4 points, in line with standard college basketball estimates.
 - **Designed a "Swing" metric** that measures how inconsistent each team is relative to market expectations, and flags the most hit-or-miss teams.
-- **Shipped it as a live dashboard** on GitHub Pages (sortable rankings, matchup predictor, conference chart, daily slate) that refreshes itself every day through a GitHub Actions workflow and commits a weekly snapshot to this repo, building a dated history of every team's rating.
+- **Shipped a live dashboard** on GitHub Pages with sortable team rankings, [conference rankings](https://bestakdv.github.io/cbb-vegas-ratings/#conferences), a matchup predictor and a daily slate. GitHub Actions refreshes the dashboard daily and saves a weekly snapshot.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    A[ESPN scoreboard API<br/>every D1 game] --> B[ESPN summary API<br/>closing spread + total]
+    A[ESPN scoreboard API<br/>every D1 game] --> B[ESPN summary API<br/>spread + total]
     B --> C[fetch_and_fit.mjs<br/>implied scores, ridge fit,<br/>team stats]
     C --> D[build.py<br/>ranks, swing flags,<br/>slate projections]
     D --> E[GitHub Pages dashboard]
+    E --> G[Conference rankings<br/>average team AdjEM]
     D --> F[data/YYYY-MM-DD/<br/>weekly snapshot commit]
 ```
 
 ### 1. Turn lines into implied scores
 
-A spread and a total together pin down the score the market expects. For a home spread *s* (negative means the home team is favored) and total *T*:
+The pipeline reads the first odds entry in each ESPN game summary. A game enters the fit when that entry has both a spread and a total. The pipeline does not check which sportsbook supplied the line or whether it was the closing price.
+
+For example, a home favorite of six points with a total of 150 implies a 78–72 score. With home spread *s* (negative for a home favorite) and total *T*, the two scores are
 
 ```
 home_implied = (T - s) / 2
@@ -55,7 +58,9 @@ where `mu` is the league-average score, `O` is offensive strength, `D` is defens
 
 Because every team is rated against every opponent at once, schedule strength is handled automatically, the same way adjusted efficiency works in KenPom.
 
-### 3. Derive the table
+### 3. Rank teams by AdjEM
+
+Teams rank from highest to lowest AdjEM. Records count all finals. The Lines column counts only completed games with a spread and total, the same games used for Luck, ATS and Swing.
 
 | Metric | Definition |
 | --- | --- |
@@ -63,16 +68,26 @@ Because every team is rated against every opponent at once, schedule strength is
 | **AdjO / AdjD** | Expected points scored / allowed against an average D1 team |
 | **AdjTot** | Expected game total against an average team, a stand-in for tempo (lines alone can't separate pace from efficiency) |
 | **SOS / NCSOS** | Mean AdjEM of D1 opponents, all games / non-conference only |
-| **Luck** | (actual wins - wins implied by each closing line) / games, using a normal model with an 11-point standard deviation |
-| **ATS +/-** | Average margin by which a team beat or missed its closing spread |
-| **Swing** | Standard deviation of (final margin + own closing spread): how much a team's performance bounces around market expectations. The top 15% (min. 5 games) are flagged as hit-or-miss |
+| **Luck** | (actual wins − wins implied by spreads) / games, using a normal model with an 11-point standard deviation |
+| **ATS +/-** | Average margin by which a team beat or missed its spread |
+| **Swing** | Sample standard deviation of final margin plus the team's own spread. The top 15% by rank among teams with at least five lined finals are flagged as hit-or-miss |
 
-### 4. Predict any matchup
+### 4. Rank conferences by average AdjEM
+
+The dashboard groups all rated teams by conference and averages their published AdjEM values. Each team counts once, regardless of how many games it has played. For example, +8, +4 and −3 average to +3. The highest average ranks first. The table and chart use the same order, with exact ties sorted alphabetically before display rounding.
+
+Select a conference in the table to see all its teams with their national ranks. Team filters never change the conference averages.
+
+### 5. Predict any matchup
 
 ```
 team_A_points = AdjO[A] + AdjD[B] - mu ± h/2
 win_prob      = Phi(margin / 11)
 ```
+
+Add half the home-court advantage to the home team's score and subtract half from the visitor's. On a neutral floor the adjustment is zero. `Phi` is the standard normal cumulative distribution function.
+
+The slate compares projections with the lines available on the refresh date. Those lines already contribute to the fit. Spread and total RMSE measure how closely the model reproduces the market across the fitted games. Testing future accuracy requires games held out of the fit.
 
 ## Sample output (Dec 2, 2026)
 
@@ -91,8 +106,8 @@ Full weekly snapshots are in [`data/`](data/).
 | Path | Purpose |
 | --- | --- |
 | `scripts/fetch_and_fit.mjs` | Data collection, regression and per-team stats (Node 20, no dependencies). Writes pipe-delimited `fit_raw.txt`, `ratings_raw.txt` and `slate_raw.txt` |
-| `pipeline.js` | Legacy browser version of the same pipeline, kept for reference |
-| `build.py` | Validates that output, computes ranks and swing flags, projects the day's games and writes `ratings.json`, `fit.json` and `slate.json` (each `{rows, meta}`, with the generating code embedded in `meta` for reproducibility) |
+| `pipeline.js` | Legacy browser implementation, still embedded in the JSON metadata |
+| `build.py` | Validates the Node output, computes ranks and Swing flags, projects the day's games and writes `ratings.json`, `fit.json` and `slate.json` (each `{rows, meta}`) |
 | `data/YYYY-MM-DD/` | Weekly snapshots, saved by the Saturday refresh |
 | `docs/` | The dashboard (static HTML, CSS and vanilla JS with d3), served by GitHub Pages. `docs/data/` holds the latest refresh |
 | `.github/workflows/refresh.yml` | The daily GitHub Actions job |
@@ -105,15 +120,17 @@ Locally (Node 20+ and Python 3, no packages to install):
 node scripts/fetch_and_fit.mjs && python build.py
 ```
 
-The first command pulls every game and line and fits the model (under a minute); the second writes `ratings.json`, `fit.json` and `slate.json`. `build.py` refuses to write output if the data looks incomplete (fewer than 300 teams, malformed rows or duplicate names), and the fetch script stops if more than 10% of requests fail. To preview the dashboard with fresh data, copy the three files into `docs/data/` and run `python -m http.server` from `docs/`.
+The Node script fetches games and fits the model. It stops if a scoreboard request fails, no usable lines are available or more than 10% of game summary requests fail. The Python builder rejects malformed rating rows, fewer than 300 teams or duplicate team names.
 
-On GitHub, the [refresh workflow](.github/workflows/refresh.yml) runs every day at 11:31 AM Eastern (and on demand from the Actions tab), after the previous day's games are final and once most of the day's lines are posted. It runs the same two commands, copies the JSON into `docs/data/` and commits it, which redeploys the dashboard. On Saturdays it also saves a dated snapshot in `data/YYYY-MM-DD/`.
+To preview the dashboard with the committed data, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` from the repository root and open [localhost](http://127.0.0.1:8000/). To preview a fresh fit, copy all three generated JSON files into `docs/data/` together.
+
+The [refresh workflow](.github/workflows/refresh.yml) runs daily at 16:31 UTC with a backup at 18:31 UTC. It commits changes to `docs/data/` and saves a dated snapshot in `data/YYYY-MM-DD/` on Saturdays. You can also run it manually from the Actions tab.
 
 ## Limitations and next steps
 
 - **Early-season noise:** most teams have under ten lined games in December, so ratings and especially Swing move a lot week to week.
 - **No pace split:** totals mix tempo and efficiency, so AdjTot is a proxy rather than true possessions.
-- **Single book:** lines come from one sportsbook via ESPN. Averaging several books would reduce noise.
+- **Market coverage** is limited to one odds entry per game. The model does not average across sportsbooks.
 - **Next:** use the weekly snapshots to measure how well each week's ratings predict the next week's closing lines, add opening-vs-closing line movement, and use the ratings as a baseline feature for a separate game-prediction model aimed at prediction markets.
 
 ## Tech
