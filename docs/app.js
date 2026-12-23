@@ -1,6 +1,7 @@
 // CBB Vegas Ratings dashboard. Reads data/ratings.json, fit.json and slate.json.
 // All data is rendered with textContent, never innerHTML.
 import { $, el } from './dom.js';
+import { projectMatchup } from './matchup.mjs';
 import { initTabs } from './tabs.js';
 
 const MINUS = '\u2212';
@@ -14,13 +15,6 @@ const sgn = (v, d) => {
 const int = (v) => Number(v).toLocaleString('en-US');
 const fmtDate = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 const fmtDay = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-
-// standard normal CDF (same erf approximation as the pipeline)
-function Phi(x) {
-  const v = x / Math.SQRT2, t = 1 / (1 + 0.3275911 * Math.abs(v));
-  const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-v * v);
-  return 0.5 * (1 + (v >= 0 ? y : -y));
-}
 
 /* ---------- shared tooltip ---------- */
 const tip = $('tip');
@@ -190,11 +184,8 @@ function initMatchup(rows, fit) {
     const site = document.querySelector('input[name="site"]:checked').value;
     $('site-a').textContent = `${A.team} home`;
     $('site-b').textContent = `${B.team} home`;
-    const edge = site === 'a' ? fit.hca / 2 : site === 'b' ? -fit.hca / 2 : 0;
-    const pa = A.adjo + B.adjd - fit.mu + edge, pb = B.adjo + A.adjd - fit.mu - edge;
-    const m = pa - pb, fav = m >= 0 ? A : B;
-    const pct = 100 * Phi(Math.abs(m) / 11);
-    const even = Math.abs(m) < 0.05;
+    const { pa, pb, margin: m, pct, even } = projectMatchup(A, B, fit, site);
+    const fav = m >= 0 ? A : B;
     const box = (t, p, isFav) => el('div', { className: 'team' + (isFav && !even ? ' fav' : '') }, [
       el('div', { className: 'nm', text: t.team, title: t.team }), el('div', { className: 'pts', text: p.toFixed(1) })]);
     const dl = el('dl', {}, [
