@@ -1,6 +1,6 @@
 import { $, el } from './dom.js';
 import { formatSignedNumber } from './format.mjs';
-import { rankConferences } from './rankings.mjs?v=3';
+import { rankConferences } from './rankings.mjs?v=4';
 import { showTip, hideTip } from './tooltip.js';
 
 export function initConferences(rows, showConferenceTeams) {

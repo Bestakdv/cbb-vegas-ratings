@@ -66,6 +66,8 @@ The refresh builds `docs/data/history.json` from earlier dated snapshots in the 
 
 The team filters work together. Strength uses national rank, even within a conference. Market performance groups teams by positive, zero or negative average ATS margin among teams with at least one lined final.
 
+Open **Biggest movers** above the team rankings to see the five largest qualifying gains and losses in national AdjEM. The lists use the Momentum cutoff and stay national as you filter the table. Select a team to see its rating history.
+
 Momentum compares current AdjEM with the latest earlier Saturday snapshot. A change of at least +0.50 points is Rising, a change of -0.50 or less is Falling, and smaller changes are Stable. The Change column shows the difference. The refresh writes the comparison date and ratings to `docs/data/baseline.json`. If a Saturday is missing, it checks the preceding Saturday. Without a match, the team stays unclassified.
 
 Teams rank from highest to lowest AdjEM. Records count all finals. The Lines column counts only completed games with a spread and total, the same games used for Luck, ATS and the Inconsistent column.

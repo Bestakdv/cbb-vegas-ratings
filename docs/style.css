@@ -134,6 +134,33 @@ th[aria-sort="descending"]::after { content: " \25BC"; font-size: 0.65rem; }
 .pos { color: var(--pos-text); }
 .neg { color: var(--neg-text); }
 
+/* National movers */
+.card.movers { padding-block: 0; }
+.movers summary { cursor: pointer; padding-block: 14px; }
+.movers summary::marker { color: var(--accent); }
+.movers-date { color: var(--muted); font-size: 0.85rem; margin-left: 12px; }
+.movers-preview { display: inline-flex; gap: 18px; margin-left: 22px; font-size: 0.9rem; }
+.movers .note { margin: 0; }
+.movers-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 16px 0; }
+.movers h3 { margin: 0 0 6px; font-size: 1rem; }
+.movers :is(th, td) { position: static; padding: 7px 4px; }
+.movers tr > :nth-child(n+3) { text-align: right; }
+.movers tbody th { width: 48%; white-space: normal; }
+.movers button {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  padding: 2px 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.movers button:hover { text-decoration: underline; }
+@media (max-width: 800px) {
+  .movers-groups { grid-template-columns: 1fr; gap: 16px; }
+  .movers-preview { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; }
+  .movers-preview:empty { display: none; }
+}
+
 /* matchup */
 #panel-matchup { max-width: 760px; margin-inline: auto; }
 #panel-matchup .field { flex: 1; min-width: 0; }

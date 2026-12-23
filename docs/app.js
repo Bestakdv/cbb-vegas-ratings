@@ -2,8 +2,8 @@
 // All data is rendered with textContent, never innerHTML.
 import { $, el } from './dom.js';
 import { initMatchup } from './matchup-view.js?v=5';
-import { initRankings } from './rankings-view.js?v=4';
-import { initConferences } from './conferences.js?v=3';
+import { initRankings } from './rankings-view.js?v=5';
+import { initConferences } from './conferences.js?v=4';
 import {
   formatDate,
   formatDay,
@@ -113,6 +113,7 @@ async function main() {
       openTab,
       baseline?.date < fit.through ? baseline : null,
       openProfile,
+      fit.through,
     );
     renderSlate(slate, fit);
     initConferences(rows, showConferenceTeams);

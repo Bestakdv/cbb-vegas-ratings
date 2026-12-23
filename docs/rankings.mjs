@@ -27,10 +27,22 @@ export function ratingChange(row, baseline) {
 }
 
 function momentumFor(change) {
-  if (change == null) return null;
+  if (!Number.isFinite(change)) return null;
   if (change >= MOMENTUM_THRESHOLD) return 'rising';
   if (change <= -MOMENTUM_THRESHOLD) return 'falling';
   return 'stable';
+}
+
+export function biggestMovers(rows) {
+  const byMagnitude = (first, second) =>
+    Math.abs(second.change) - Math.abs(first.change) || first.rk - second.rk;
+  const leaders = (direction) =>
+    rows
+      .filter((row) => momentumFor(row.change) === direction)
+      .sort(byMagnitude)
+      .slice(0, 5);
+
+  return { risers: leaders('rising'), fallers: leaders('falling') };
 }
 
 function marketPerformance(row) {

@@ -2,11 +2,12 @@ import { $, el } from './dom.js';
 import { formatDate, formatAbsoluteValue, formatNumber, formatSignedNumber } from './format.mjs';
 import {
   MOMENTUM_THRESHOLD,
+  biggestMovers,
   ratingChange,
   consistencyFor,
   selectTeams,
   withAtsRanks,
-} from './rankings.mjs?v=3';
+} from './rankings.mjs?v=4';
 import { hideTip, toggleTip } from './tooltip.js';
 
 const columns = [
@@ -162,7 +163,9 @@ function rowFor(row, maxMargin, openProfile) {
     let td;
     if (column.key === 'team') {
       const name = el(openProfile ? 'button' : 'span', {
-        className: 'team-name', text: row.team, title: row.team,
+        className: 'team-name',
+        text: row.team,
+        title: row.team,
       });
       if (openProfile) {
         name.type = 'button';
@@ -212,7 +215,71 @@ function rowFor(row, maxMargin, openProfile) {
   return el('tr', {}, cells);
 }
 
-export function initRankings(rows, openTab, baseline, openProfile) {
+function moverChange(row) {
+  return el('strong', {
+    className: row.change > 0 ? 'pos' : 'neg',
+    text: formatSignedNumber(row.change, 2),
+  });
+}
+
+function moverGroup(title, teams, openProfile) {
+  const group = el('section', {}, [el('h3', { text: title })]);
+  if (!teams.length) {
+    group.append(el('p', { className: 'note', text: 'No teams reached the cutoff.' }));
+    return group;
+  }
+
+  const headings = ['Rank', 'Team', 'AdjEM', 'Change'];
+  const header = el(
+    'tr',
+    {},
+    headings.map((text) => el('th', { text, attrs: { scope: 'col' } })),
+  );
+  const body = el('tbody');
+  for (const team of teams) {
+    const button = el('button', {
+      type: 'button',
+      text: team.team,
+      attrs: { 'aria-haspopup': 'dialog' },
+    });
+    button.addEventListener('click', () => openProfile(team));
+    body.append(
+      el('tr', {}, [
+        el('td', { text: '#' + team.rk }),
+        el('th', { attrs: { scope: 'row' } }, [button]),
+        el('td', { text: formatSignedNumber(team.adjem, 2) }),
+        el('td', {}, [moverChange(team)]),
+      ]),
+    );
+  }
+  group.append(el('table', { attrs: { 'aria-label': title } }, [el('thead', {}, [header]), body]));
+  return group;
+}
+
+function renderMovers(host, ratings, since, through, openProfile) {
+  const { risers, fallers } = biggestMovers(ratings);
+  const preview = [risers[0], fallers[0]]
+    .filter(Boolean)
+    .map((team) => el('span', {}, [team.team + ' ', moverChange(team)]));
+  host.replaceChildren(
+    el('summary', {}, [
+      el('strong', { text: 'Biggest movers' }),
+      el('span', { className: 'movers-date', text: 'Since ' + formatDate(since) }),
+      el('span', { className: 'movers-preview' }, preview),
+    ]),
+    el('p', {
+      className: 'note',
+      text: `National AdjEM changes of at least ${MOMENTUM_THRESHOLD} points through ${formatDate(through)}. Team filters do not apply.`,
+    }),
+    el('div', { className: 'movers-groups' }, [
+      moverGroup('Risers', risers, openProfile),
+      moverGroup('Fallers', fallers, openProfile),
+    ]),
+  );
+  host.hidden = false;
+}
+
+export function initRankings(rows, openTab, baseline, openProfile, through) {
   // A cached page may still have the previous checkbox instead of the dropdown.
   const consistency = $('consistency');
   const legacyCheckbox = $('onlyswing');
@@ -223,7 +290,10 @@ export function initRankings(rows, openTab, baseline, openProfile) {
     ...row,
     change: ratingChange(row, baseline),
   }));
-  const hasMomentum = ratings.some((row) => row.change != null);
+  const hasMomentum = ratings.some((row) => Number.isFinite(row.change));
+  // Keep the national lists independent of table sorting and filtering.
+  const movers = $('movers');
+  if (movers && hasMomentum) renderMovers(movers, ratings, baseline.date, through, openProfile);
   if (momentum) {
     momentum.disabled = !hasMomentum;
     if (!hasMomentum) momentum.value = '';
