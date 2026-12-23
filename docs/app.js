@@ -2,8 +2,8 @@
 // All data is rendered with textContent, never innerHTML.
 import { $, el } from './dom.js';
 import { initMatchup } from './matchup-view.js';
-import { initRankings } from './rankings-view.js';
-import { initConferences } from './conferences.js';
+import { initRankings } from './rankings-view.js?v=2';
+import { initConferences } from './conferences.js?v=2';
 import {
   formatDate,
   formatDay,

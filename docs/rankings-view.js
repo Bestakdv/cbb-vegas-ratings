@@ -1,6 +1,6 @@
 import { $, el } from './dom.js';
 import { formatAbsoluteValue, formatNumber, formatSignedNumber } from './format.mjs';
-import { consistencyFor, selectTeams, withAtsRanks } from './rankings.mjs';
+import { consistencyFor, selectTeams, withAtsRanks } from './rankings.mjs?v=2';
 import { hideTip, toggleTip } from './tooltip.js';
 
 const columns = [
@@ -187,6 +187,9 @@ function rowFor(row, maxMargin) {
 }
 
 export function initRankings(rows, openTab) {
+  // A cached page may still have the previous checkbox instead of the dropdown.
+  const consistency = $('consistency');
+  const legacyCheckbox = $('onlyswing');
   const ratings = withAtsRanks(rows);
   const maxMargin = Math.max(...rows.map((row) => Math.abs(row.adjem))) || 1;
   const state = { key: 'rk', direction: 1 };
@@ -196,7 +199,7 @@ export function initRankings(rows, openTab) {
       ...state,
       search: $('q').value,
       conference: $('conf').value,
-      consistency: $('consistency').value,
+      consistency: consistency?.value ?? (legacyCheckbox?.checked ? 'inconsistent' : ''),
     });
     for (const th of $('rank-head').children) {
       if (!th.dataset.key) continue;
@@ -218,7 +221,7 @@ export function initRankings(rows, openTab) {
   $('conf').append(...confs.map((c) => el('option', { value: c, text: c })));
   $('q').addEventListener('input', renderRows);
   $('conf').addEventListener('change', renderRows);
-  $('consistency').addEventListener('change', renderRows);
+  (consistency ?? legacyCheckbox)?.addEventListener('change', renderRows);
 
   renderHeader((column) => {
     state.direction = state.key === column.key ? -state.direction : column.initialDirection;
@@ -228,7 +231,8 @@ export function initRankings(rows, openTab) {
   renderRows();
   return function showConferenceTeams(conf) {
     $('q').value = '';
-    $('consistency').value = '';
+    if (consistency) consistency.value = '';
+    if (legacyCheckbox) legacyCheckbox.checked = false;
     $('conf').value = conf;
     renderRows();
     openTab('teams');
