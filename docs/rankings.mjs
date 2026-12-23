@@ -18,11 +18,42 @@ export function consistencyFor(row) {
   return row.hitmiss === 1 ? 'inconsistent' : 'consistent';
 }
 
-export function selectTeams(rows, { key, direction, search, conference, consistency }) {
+export const MOMENTUM_THRESHOLD = 0.5;
+
+export function ratingChange(row, baseline) {
+  const previous = baseline?.ratings?.[row.team];
+  // Ratings are published to hundredths. Compare at that precision near the cutoff.
+  return Number.isFinite(previous) ? Math.round((row.adjem - previous) * 100) / 100 : null;
+}
+
+function momentumFor(change) {
+  if (change == null) return null;
+  if (change >= MOMENTUM_THRESHOLD) return 'rising';
+  if (change <= -MOMENTUM_THRESHOLD) return 'falling';
+  return 'stable';
+}
+
+function marketPerformance(row) {
+  if (!row.lined || row.ats == null) return null;
+  if (row.ats > 0) return 'over';
+  if (row.ats < 0) return 'under';
+  return 'even';
+}
+
+export function selectTeams(rows, filters) {
+  const { key, direction, search, conference, consistency, strength, momentum, market } = filters;
+  // Keep rank cutoffs national even when other filters narrow the list.
+  const inStrengthGroup =
+    strength === 'bottom100'
+      ? (row) => row.rk > rows.length - 100
+      : (row) => !strength || row.rk <= Number(strength);
   const query = search.trim().toLowerCase();
   const filtered = rows.filter(
     (row) =>
+      inStrengthGroup(row) &&
       (!conference || row.conf === conference) &&
+      (!momentum || momentumFor(row.change) === momentum) &&
+      (!market || marketPerformance(row) === market) &&
       (!consistency || consistencyFor(row) === consistency) &&
       (!query || row.team.toLowerCase().includes(query) || row.abbr?.toLowerCase().includes(query)),
   );

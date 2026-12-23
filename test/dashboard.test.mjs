@@ -9,7 +9,7 @@ import {
   formatNumber,
   formatSignedNumber,
 } from '../docs/format.mjs';
-import { rankConferences, selectTeams, withAtsRanks } from '../docs/rankings.mjs';
+import { ratingChange, rankConferences, selectTeams, withAtsRanks } from '../docs/rankings.mjs';
 
 const teams = [
   { team: 'North', abbr: 'NU', rk: 1, conf: 'A', record: '4-2', ats: 1, swing: null, adjem: 6 },
@@ -104,4 +104,53 @@ test('numeric labels distinguish missing values, magnitudes and signed margins',
 test('calendar labels preserve the feed date across daylight saving changes', () => {
   assert.equal(formatDate('2026-11-01'), 'Nov 1, 2026');
   assert.equal(formatDay('2026-11-01'), 'Sun, Nov 1');
+});
+
+test('strength uses national ranks before conference filtering', () => {
+  const rows = Array.from({ length: 365 }, (_, index) => ({
+    rk: index + 1,
+    conf: index % 2 ? 'A' : 'B',
+  }));
+  const select = (strength, conference) =>
+    selectTeams(rows, { key: 'rk', direction: 1, search: '', strength, conference });
+  for (const size of [25, 50, 100]) {
+    assert.deepEqual(select(String(size)), rows.slice(0, size));
+  }
+  assert.deepEqual(select('bottom100'), rows.slice(-100));
+  assert.deepEqual(
+    select('25', 'A'),
+    rows.slice(0, 25).filter((row) => row.conf === 'A'),
+  );
+});
+
+test('momentum uses published precision and excludes missing comparisons', () => {
+  const baseline = { ratings: { North: 0.58 } };
+  const change = (adjem) => ratingChange({ team: 'North', adjem }, baseline);
+  assert.equal(ratingChange(teams[1], baseline), null);
+  assert.equal(ratingChange(teams[0], null), null);
+  const rows = [1.08, 1.07, 0.09, 0.08].map((value, index) => ({
+    rk: index + 1,
+    change: change(value),
+  }));
+  rows.push({ rk: 5, change: null });
+  const select = (momentum) =>
+    selectTeams(rows, { key: 'rk', direction: 1, search: '', momentum }).map((row) => row.rk);
+  assert.deepEqual(select('rising'), [1]);
+  assert.deepEqual(select('stable'), [2, 3]);
+  assert.deepEqual(select('falling'), [4]);
+});
+
+test('market performance respects the ATS sign and requires lined finals', () => {
+  const rows = [0.1, -0.1, 0, 0].map((ats, index) => ({
+    rk: index + 1,
+    ats,
+    lined: index === 3 ? 0 : 5,
+    change: 0.6,
+  }));
+  const select = (market, momentum) =>
+    selectTeams(rows, { key: 'rk', direction: 1, search: '', market, momentum });
+  assert.deepEqual(select('over', 'rising'), [rows[0]]);
+  assert.deepEqual(select('under'), [rows[1]]);
+  assert.deepEqual(select('even'), [rows[2]]);
+  assert.deepEqual(select('over', 'falling'), []);
 });

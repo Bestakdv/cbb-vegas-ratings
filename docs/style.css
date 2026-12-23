@@ -85,12 +85,27 @@ h2 { font-size: 1.22rem; margin-bottom: 14px; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: 0 2px 5px rgb(16 34 60 / 4%); margin: 0 0 16px; min-width: 0; }
 
 .filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: flex-end; margin-bottom: 12px; }
+.team-filters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 14px; }
+.team-filters .field input, .team-filters .field select { width: 100%; min-width: 0; }
+.filter-summary { display: flex; gap: 6px 16px; align-items: center; flex-wrap: wrap; margin: 10px 0; font-size: 0.85rem; color: var(--muted); }
+#clear-filters { margin-left: auto; padding: 4px 0; color: var(--accent); border: 0; background: none; }
+#clear-filters:hover { text-decoration: underline; }
+@media (max-width: 1120px) {
+  .team-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 630px) {
+  .team-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #momentum-note { order: 1; width: 100%; }
+}
+@media (max-width: 389px) {
+  .team-filters { grid-template-columns: 1fr; }
+}
 .field { display: flex; flex-direction: column; gap: 3px; font-size: 0.8rem; color: var(--muted); }
 .field input, .field select {
   font: inherit; font-size: 0.95rem; color: var(--text); background: var(--page);
   border: 1px solid var(--axis); border-radius: 8px; padding: 6px 9px; min-width: 180px; max-width: 100%;
 }
-.count { padding-bottom: 8px; margin-left: auto; }
+.count { font-weight: 600; }
 
 .table-wrap { overflow: auto; max-height: 72vh; border: 1px solid var(--border); border-radius: 8px; -webkit-overflow-scrolling: touch; }
 .table-wrap.short { max-height: none; }
@@ -199,7 +214,6 @@ footer { color: var(--muted); font-size: 0.82rem; margin-top: 24px; }
   .kpi .value { font-size: 1.3rem; }
   .field input, .field select { min-width: 0; width: 100%; }
   .field { flex: 1 1 140px; }
-  .count { margin-left: 0; }
   .team-name { max-width: 110px; }
   .pred .team .pts { font-size: 1.6rem; }
   .defs { grid-template-columns: 1fr; }

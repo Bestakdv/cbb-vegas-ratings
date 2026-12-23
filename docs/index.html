@@ -7,10 +7,10 @@
 <meta name="description" content="NCAA Division I men's basketball team and conference rankings, matchup predictions and a projected March Madness bracket based on market spreads and totals.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/svg+xml" href="basketball.svg">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <link rel="stylesheet" href="bracket.css">
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </head>
 <body>
 <header class="masthead">
@@ -37,9 +37,19 @@
     <div class="kpis" id="kpis" role="group" aria-label="Model summary"></div>
     <div class="card">
       <h2 id="h-rankings">Team rankings</h2>
-      <div class="filters">
+      <div class="team-filters">
         <label class="field"><span>Search</span><input type="search" id="q" placeholder="Team name" autocomplete="off"></label>
         <label class="field"><span>Conference</span><select id="conf"><option value="">All conferences</option></select></label>
+        <label class="field">
+          <span>Strength</span>
+          <select id="strength">
+            <option value="">All ranks</option>
+            <option value="25">Top 25</option>
+            <option value="50">Top 50</option>
+            <option value="100">Top 100</option>
+            <option value="bottom100">Bottom 100</option>
+          </select>
+        </label>
         <label class="field">
           <span>Consistency</span>
           <select id="consistency">
@@ -48,7 +58,29 @@
             <option value="consistent">Consistent</option>
           </select>
         </label>
+        <label class="field">
+          <span>Momentum</span>
+          <select id="momentum" aria-describedby="momentum-note" disabled>
+            <option value="">All teams</option>
+            <option value="rising">Rising</option>
+            <option value="stable">Stable</option>
+            <option value="falling">Falling</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Market performance</span>
+          <select id="market">
+            <option value="">All teams</option>
+            <option value="over">Overperforming</option>
+            <option value="even">Even</option>
+            <option value="under">Underperforming</option>
+          </select>
+        </label>
+      </div>
+      <div class="filter-summary">
         <span class="count" id="count" aria-live="polite"></span>
+        <span id="momentum-note"></span>
+        <button type="button" id="clear-filters">Clear filters</button>
       </div>
       <div class="table-wrap" id="rank-wrap">
         <table class="rankings" id="rankings">
@@ -168,6 +200,9 @@
           <dt>W-L / Lines</dt><dd>W-L counts all finals. The Lines column counts completed games with a spread and total. The three stats below use those games.</dd>
           <dt>Luck</dt><dd>Actual wins minus wins expected from the spreads, divided by games. A value of +0.100 means one extra win per ten games.</dd>
           <dt>ATS +/-</dt><dd>Average points above or below the spread. A six-point favorite winning by ten beats the spread by four.</dd>
+          <dt>Strength</dt><dd>Top and bottom groups use national rank, even when you select a conference.</dd>
+          <dt>Momentum</dt><dd>Change in AdjEM since the prior Saturday snapshot. A gain or loss of at least half a point counts as Rising or Falling. Smaller changes are Stable. Teams without a comparison are unclassified.</dd>
+          <dt>Market performance</dt><dd>Positive average ATS margins mean Overperforming, negative means Underperforming, and zero means Even. Teams need at least one lined final.</dd>
           <dt>Inconsistent</dt><dd>The column shows the sample standard deviation of a team's margin against the spread, in points. Higher values mean more variable results. Among teams with at least five lined finals, the top 15% by rank are Inconsistent 🎢 and the rest are Consistent.</dd>
         </dl>
       </div>

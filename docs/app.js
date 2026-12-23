@@ -1,9 +1,9 @@
-// CBB Vegas Ratings dashboard. Reads data/ratings.json, fit.json and slate.json.
+// CBB Vegas Ratings dashboard.
 // All data is rendered with textContent, never innerHTML.
 import { $, el } from './dom.js';
 import { initMatchup } from './matchup-view.js';
-import { initRankings } from './rankings-view.js?v=2';
-import { initConferences } from './conferences.js?v=2';
+import { initRankings } from './rankings-view.js?v=3';
+import { initConferences } from './conferences.js?v=3';
 import {
   formatDate,
   formatDay,
@@ -84,15 +84,31 @@ async function loadRows(name) {
   return rows;
 }
 
+async function loadBaseline() {
+  try {
+    const response = await fetch('data/baseline.json', { cache: 'no-cache' });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.json();
+  } catch (error) {
+    console.warn('Momentum unavailable', error);
+    return null;
+  }
+}
+
 async function main() {
   try {
-    const [rows, [fit], slate] = await Promise.all([
+    const [rows, [fit], slate, baseline] = await Promise.all([
       loadRows('ratings'),
       loadRows('fit'),
       loadRows('slate'),
+      loadBaseline(),
     ]);
     renderHeader(fit, rows);
-    const showConferenceTeams = initRankings(rows, openTab);
+    const showConferenceTeams = initRankings(
+      rows,
+      openTab,
+      baseline?.date < fit.through ? baseline : null,
+    );
     const compareTeams = initMatchup(rows, fit, openTab);
     renderSlate(slate, fit);
     initConferences(rows, showConferenceTeams);

@@ -1,6 +1,12 @@
 import { $, el } from './dom.js';
-import { formatAbsoluteValue, formatNumber, formatSignedNumber } from './format.mjs';
-import { consistencyFor, selectTeams, withAtsRanks } from './rankings.mjs?v=2';
+import { formatDate, formatAbsoluteValue, formatNumber, formatSignedNumber } from './format.mjs';
+import {
+  MOMENTUM_THRESHOLD,
+  ratingChange,
+  consistencyFor,
+  selectTeams,
+  withAtsRanks,
+} from './rankings.mjs?v=3';
 import { hideTip, toggleTip } from './tooltip.js';
 
 const columns = [
@@ -22,6 +28,14 @@ const columns = [
     format: (row) => formatSignedNumber(row.adjem, 2),
     shade: true,
     title: 'Expected margin vs an average D1 team on a neutral floor',
+  },
+  {
+    key: 'change',
+    label: 'Change',
+    initialDirection: -1,
+    numeric: true,
+    format: (row) => formatSignedNumber(row.change, 2),
+    title: 'Change in AdjEM since the comparison snapshot',
   },
   {
     key: 'adjo',
@@ -93,7 +107,8 @@ const columns = [
     numeric: true,
     rank: 'swing_rk',
     format: (row) => formatNumber(row.swing, 1),
-    title: 'Standard deviation of margin against the spread in points. Higher values mean less consistency.',
+    title:
+      'Standard deviation of margin against the spread in points. Higher values mean less consistency.',
   },
   {
     key: 'lined',
@@ -152,7 +167,10 @@ function rowFor(row, maxMargin) {
           className: 'inconsistency-marker',
           type: 'button',
           text: '🎢',
-          attrs: { 'aria-label': `Inconsistent against the spread. Show details for ${row.team}`, 'aria-expanded': 'false' },
+          attrs: {
+            'aria-label': `Inconsistent against the spread. Show details for ${row.team}`,
+            'aria-expanded': 'false',
+          },
         });
         button.addEventListener('click', (event) => {
           event.stopPropagation();
@@ -186,11 +204,28 @@ function rowFor(row, maxMargin) {
   return el('tr', {}, cells);
 }
 
-export function initRankings(rows, openTab) {
+export function initRankings(rows, openTab, baseline) {
   // A cached page may still have the previous checkbox instead of the dropdown.
   const consistency = $('consistency');
   const legacyCheckbox = $('onlyswing');
-  const ratings = withAtsRanks(rows);
+  const strength = $('strength');
+  const momentum = $('momentum');
+  const market = $('market');
+  const ratings = withAtsRanks(rows).map((row) => ({
+    ...row,
+    change: ratingChange(row, baseline),
+  }));
+  const hasMomentum = ratings.some((row) => row.change != null);
+  if (momentum) {
+    momentum.disabled = !hasMomentum;
+    if (!hasMomentum) momentum.value = '';
+  }
+  const note = $('momentum-note');
+  if (note) {
+    note.textContent = hasMomentum
+      ? `AdjEM since ${formatDate(baseline.date)} · Rising or falling by ${MOMENTUM_THRESHOLD}+ points`
+      : 'No prior weekly snapshot for comparison.';
+  }
   const maxMargin = Math.max(...rows.map((row) => Math.abs(row.adjem))) || 1;
   const state = { key: 'rk', direction: 1 };
 
@@ -199,6 +234,9 @@ export function initRankings(rows, openTab) {
       ...state,
       search: $('q').value,
       conference: $('conf').value,
+      strength: strength?.value,
+      momentum: momentum?.value,
+      market: market?.value,
       consistency: consistency?.value ?? (legacyCheckbox?.checked ? 'inconsistent' : ''),
     });
     for (const th of $('rank-head').children) {
@@ -220,8 +258,18 @@ export function initRankings(rows, openTab) {
   const confs = [...new Set(rows.map((row) => row.conf))].sort();
   $('conf').append(...confs.map((c) => el('option', { value: c, text: c })));
   $('q').addEventListener('input', renderRows);
-  $('conf').addEventListener('change', renderRows);
-  (consistency ?? legacyCheckbox)?.addEventListener('change', renderRows);
+  const filters = [$('conf'), consistency, strength, momentum, market].filter(Boolean);
+  for (const filter of filters) filter.addEventListener('change', renderRows);
+  legacyCheckbox?.addEventListener('change', renderRows);
+
+  function resetFilters(conference = '') {
+    $('q').value = '';
+    for (const filter of filters) filter.value = '';
+    if (legacyCheckbox) legacyCheckbox.checked = false;
+    $('conf').value = conference;
+    renderRows();
+  }
+  $('clear-filters')?.addEventListener('click', () => resetFilters());
 
   renderHeader((column) => {
     state.direction = state.key === column.key ? -state.direction : column.initialDirection;
@@ -230,11 +278,7 @@ export function initRankings(rows, openTab) {
   });
   renderRows();
   return function showConferenceTeams(conf) {
-    $('q').value = '';
-    if (consistency) consistency.value = '';
-    if (legacyCheckbox) legacyCheckbox.checked = false;
-    $('conf').value = conf;
-    renderRows();
+    resetFilters(conf);
     openTab('teams');
     $('rank-wrap').scrollTo(0, 0);
     $('conf').focus({ preventScroll: true });
