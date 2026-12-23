@@ -116,8 +116,11 @@ Full weekly snapshots are in [`data/`](data/).
 
 | Path | Purpose |
 | --- | --- |
-| `scripts/fetch_and_fit.mjs` | Data collection, regression and per-team stats (Node 20, no dependencies). Writes pipe-delimited `fit_raw.txt`, `ratings_raw.txt` and `slate_raw.txt` |
-| `pipeline.js` | Legacy browser implementation, still embedded in the JSON metadata |
+| `scripts/fetch_and_fit.mjs` | Runs the Node pipeline and writes pipe-delimited `fit_raw.txt`, `ratings_raw.txt` and `slate_raw.txt` |
+| `scripts/espn.mjs`, `scripts/model.mjs`, `scripts/ratings.mjs` | Fetch and normalize ESPN games, fit ratings and compute team statistics |
+| `docs/probability.mjs` | Shared win probability calculation for Luck and the matchup predictor |
+| `pipeline.js` | Legacy browser implementation retained for reference. New builds embed the active source files in JSON metadata |
+| `scripts/publish_data.py` | Copies the three outputs to the dashboard and saves Saturday or manually requested snapshots |
 | `build.py` | Validates the Node output, computes ranks and Swing flags, projects the day's games and writes `ratings.json`, `fit.json` and `slate.json` (each `{rows, meta}`) |
 | `data/YYYY-MM-DD/` | Weekly snapshots, saved by the Saturday refresh |
 | `docs/` | The dashboard (static HTML, CSS and vanilla JS with d3), served by GitHub Pages. `docs/data/` holds the latest refresh |
@@ -137,7 +140,12 @@ To preview the dashboard with the committed data, run `python -m http.server 800
 
 An external cron job triggers the [refresh workflow](.github/workflows/refresh.yml) daily via `workflow_dispatch`. It commits changes to `docs/data/` and saves a dated snapshot in `data/YYYY-MM-DD/` on Saturdays. You can also run it manually from the Actions tab.
 
-Run `node --test` to verify bracket selection, seeding, advancement and the shared matchup calculations against saved snapshots. The tests run offline.
+Run both test suites offline from the repository root. They check the pipeline against fixed game inputs, verify projections against saved snapshots and cover dashboard sorting, filters, bracket advancement and snapshot publication.
+
+```bash
+node --test
+python -m unittest discover -s test
+```
 
 ## Limitations and next steps
 

@@ -38,21 +38,9 @@ jobs:
 
       - name: Copy into site data (and dated snapshot on Saturdays)
         id: copy
-        run: |
-          DATE=$(python -c "import json; print(json.load(open('fit.json'))['rows'][0]['through'])")
-          TOP=$(python -c "import json; r=json.load(open('ratings.json'))['rows'][0]; print(f\"{r['team']} {r['adjem']:+.2f}\")")
-          DOW=$(python -c "import datetime; print(datetime.date.fromisoformat('$DATE').isoweekday())")
-          mkdir -p docs/data
-          cp ratings.json fit.json slate.json docs/data/
-          if [ "$DOW" = "6" ] || [ "${{ inputs.snapshot }}" = "true" ]; then
-            mkdir -p "data/$DATE"
-            cp ratings.json fit.json slate.json "data/$DATE/"
-            echo "kind=Weekly" >> "$GITHUB_OUTPUT"
-          else
-            echo "kind=Daily" >> "$GITHUB_OUTPUT"
-          fi
-          echo "date=$DATE" >> "$GITHUB_OUTPUT"
-          echo "top=$TOP" >> "$GITHUB_OUTPUT"
+        env:
+          SNAPSHOT: ${{ inputs.snapshot }}
+        run: python scripts/publish_data.py
 
       - name: Commit and push
         env:
