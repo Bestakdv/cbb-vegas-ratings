@@ -88,6 +88,8 @@ Select a conference in the table to see all its teams with their national ranks.
 
 ### 5. Predict any matchup
 
+The Matchup tab compares AdjEM, offense, defense and schedule strength alongside the projection. Each bar shows the percentage of other Division I teams ranked below that team, rounded to the nearest percent. The calculation uses published national ranks, so lower AdjD ranks better and tied display values can have different ranks. Changing the venue affects the projection only.
+
 ```
 team_A_points = AdjO[A] + AdjD[B] - mu ± h/2
 win_prob      = Phi(margin / 11)

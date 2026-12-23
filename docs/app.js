@@ -1,7 +1,7 @@
 // CBB Vegas Ratings dashboard.
 // All data is rendered with textContent, never innerHTML.
 import { $, el } from './dom.js';
-import { initMatchup } from './matchup-view.js';
+import { initMatchup } from './matchup-view.js?v=5';
 import { initRankings } from './rankings-view.js?v=4';
 import { initConferences } from './conferences.js?v=3';
 import {
