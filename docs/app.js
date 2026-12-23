@@ -2,6 +2,7 @@
 // All data is rendered with textContent, never innerHTML.
 import { $, el } from './dom.js';
 import { projectMatchup } from './matchup.mjs';
+import { initBracket } from './bracket-view.js';
 import { initTabs } from './tabs.js';
 
 const MINUS = '\u2212';
@@ -199,6 +200,13 @@ function initMatchup(rows, fit) {
   $('tb').addEventListener('change', update);
   $('site').addEventListener('change', update);
   update();
+  return (a, b) => {
+    $('ta').value = a.team;
+    $('tb').value = b.team;
+    document.querySelector('input[name="site"][value="n"]').checked = true;
+    update();
+    openTab('matchup', true);
+  };
 }
 
 /* ---------- conference rankings ---------- */
@@ -328,11 +336,12 @@ async function main() {
     const fit = fitj.rows[0], rows = ratings.rows;
     renderHeader(fit, rows);
     initRankings(rows);
-    initMatchup(rows, fit);
+    const compareTeams = initMatchup(rows, fit);
     renderSlate(slate.rows, fit);
     const conferences = rankConferences(rows);
     renderConferenceTable(conferences);
     if (window.d3) initConferenceChart(conferences);
+    initBracket(rows, fit, compareTeams);
   } catch (err) {
     $('through').textContent = 'Ratings unavailable';
     $('load-error').hidden = false;

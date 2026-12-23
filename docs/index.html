@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CBB Vegas Ratings</title>
-<meta name="description" content="NCAA Division I men's basketball team and conference rankings and matchup predictions based on market spreads and totals.">
+<meta name="description" content="NCAA Division I men's basketball team and conference rankings, matchup predictions and a projected March Madness bracket based on market spreads and totals.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/svg+xml" href="basketball.svg">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="bracket.css">
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
 <script type="module" src="app.js"></script>
 </head>
@@ -24,6 +25,7 @@
       <button role="tab" id="tab-conferences" aria-controls="panel-conferences" aria-selected="false">Conferences</button>
       <button role="tab" id="tab-matchup" aria-controls="panel-matchup" aria-selected="false">Matchup</button>
       <button role="tab" id="tab-games" aria-controls="panel-games" aria-selected="false">Slate</button>
+      <button role="tab" id="tab-bracket" aria-controls="panel-bracket" aria-selected="false">March Madness</button>
       <button role="tab" id="tab-how" aria-controls="panel-how" aria-selected="false">How it works</button>
     </div>
   </div>
@@ -98,6 +100,37 @@
         </tr></thead>
         <tbody id="slate-body"></tbody>
       </table>
+    </div>
+  </section>
+
+  <section class="card" id="panel-bracket" role="tabpanel" aria-labelledby="tab-bracket" tabindex="0" hidden>
+    <div class="bracket-header">
+      <div>
+        <h2>March Madness projection</h2>
+        <p class="note" id="field-note">If the season ended today · 76 teams · 32 automatic bids · 44 at-large bids</p>
+      </div>
+      <div class="champion" id="champion" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 15v6M7 21h10"/>
+        </svg>
+        <div>Projected champion<strong id="champion-name"></strong></div>
+      </div>
+    </div>
+    <div id="bracket-view" hidden>
+      <div class="stage-picker" role="group" aria-label="Bracket view" id="stages"></div>
+      <div class="bracket-key">
+        <span><b>AQ</b> Automatic bid</span>
+        <span><b>✓</b> Projected winner</span>
+        <span>Win % for this game</span>
+        <span>Select a game to compare teams.</span>
+      </div>
+      <div id="draw" aria-live="polite"></div>
+      <details class="selection">
+        <summary>How teams are selected and seeded</summary>
+        <p>The top team by AdjEM in each of 32 conferences takes a projected automatic bid. The next 44 highest-rated teams earn at-large bids. The bottom 12 from each group play in the Opening Round.</p>
+        <p>We alternate the order of regions on each seed line and try to separate conference opponents. Neutral-court favorites advance, with the higher-ranked team breaking a tie. Each percentage applies to one matchup.</p>
+        <p>This projection updates with each ratings refresh. It does not replicate committee votes, eligibility checks, actual conference tournament results or geographic placement.</p>
+      </details>
     </div>
   </section>
 

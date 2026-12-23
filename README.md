@@ -15,7 +15,7 @@ This project estimates team strength from market spreads and totals. The dashboa
 - **Measured market fit** across 1,418 lined games as of Dec 2, 2026. The ratings reproduced spreads with a 1.73-point RMSE and totals with a 3.32-point RMSE.
 - **Recovers known structure from the data alone,** for example a home-court advantage of about 3.4 points, in line with standard college basketball estimates.
 - **Designed a "Swing" metric** that measures how inconsistent each team is relative to market expectations, and flags the most hit-or-miss teams.
-- **Shipped a live dashboard** on GitHub Pages with sortable team rankings, [conference rankings](https://bestakdv.github.io/cbb-vegas-ratings/#conferences), a matchup predictor and a daily slate. GitHub Actions refreshes the dashboard daily and saves a weekly snapshot.
+- **Shipped a live dashboard** on GitHub Pages with sortable team rankings, [conference rankings](https://bestakdv.github.io/cbb-vegas-ratings/#conferences), a matchup predictor, a daily slate and a [projected March Madness bracket](https://bestakdv.github.io/cbb-vegas-ratings/#bracket). GitHub Actions refreshes the dashboard daily and saves a weekly snapshot.
 
 ## How it works
 
@@ -89,6 +89,17 @@ Add half the home-court advantage to the home team's score and subtract half fro
 
 The slate compares projections with the lines available on the refresh date. Those lines already contribute to the fit. Spread and total RMSE measure how closely the model reproduces the market across the fitted games. Testing future accuracy requires games held out of the fit.
 
+### 6. Project March Madness
+
+The bracket asks who would make the field if the season ended on the dashboard date. It follows the [2027 NCAA tournament format](https://www.ncaa.org/championships/march-madness/expansion-what-to-know/). The browser builds the draw from the latest ratings and fit on page load. The existing daily refresh supplies both files.
+
+- The highest-rated team in each conference takes a projected automatic bid. The next 44 teams by AdjEM earn at-large bids.
+- The lowest 12 teams in each group play six Opening Round games per group. Each pair shares a seed slot based on its higher-ranked team.
+- The remaining 64 slots fill four regions in alternating order by seed. The draw favors placements that separate conference opponents in early rounds.
+- Neutral-court favorites advance. The higher-ranked team breaks a pick'em. Select any game to open the matchup predictor. Percentages describe a single game, so a projected champion still has to win every game on its path.
+
+This is a power-rating projection. It does not model selection committee votes, postseason eligibility, conference tournament outcomes or geographic constraints.
+
 ## Sample output (Dec 2, 2026)
 
 | Rank | Team | Conf | AdjEM | AdjO | AdjD |
@@ -125,6 +136,8 @@ The Node script fetches games and fits the model. It stops if a scoreboard reque
 To preview the dashboard with the committed data, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` from the repository root and open [localhost](http://127.0.0.1:8000/). To preview a fresh fit, copy all three generated JSON files into `docs/data/` together.
 
 The [refresh workflow](.github/workflows/refresh.yml) runs daily at 16:31 UTC with a backup at 18:31 UTC. It commits changes to `docs/data/` and saves a dated snapshot in `data/YYYY-MM-DD/` on Saturdays. You can also run it manually from the Actions tab.
+
+Run `node --test` to verify bracket selection, seeding, advancement and the shared matchup calculations against saved snapshots. The tests run offline.
 
 ## Limitations and next steps
 
