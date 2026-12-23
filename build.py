@@ -1,81 +1,188 @@
-"""Turn the browser pipeline's pipe-delimited output into the dashboard's three data files.
-Inputs in this folder: fit_raw.txt, ratings_raw.txt, slate_raw.txt (slate may be empty), pipeline.js.
-Outputs: ratings.json, fit.json, slate.json, each {rows, meta}."""
-import json, math, os, sys
-HERE = os.path.dirname(os.path.abspath(__file__))
-rd = lambda n: open(os.path.join(HERE, n), encoding='utf-8').read().strip()
+"""Validate the Node pipeline's raw files and build dashboard data."""
 
-mu, hca, rmse_s, rmse_t, n_lined, n_all, n_teams, through = rd('fit_raw.txt').split('|')
-mu, hca = float(mu), float(hca)
+import json
+import math
+from pathlib import Path
 
-rows = []
-for line in rd('ratings_raw.txt').splitlines():
-    p = line.split('|')
-    if len(p) != 18:
-        sys.exit(f'bad ratings line ({len(p)} fields): {line}')
-    f = lambda v: float(v) if v != '' else None
-    rows.append(dict(team=p[0], abbr=p[1], conf=p[2], record=p[3], adjem=f(p[4]), adjo=f(p[5]), adjd=f(p[6]),
-                     adjtot=f(p[7]), sos=f(p[8]), ncsos=f(p[9]), ats=f(p[10]), luck=f(p[11]), lined=int(p[12]),
-                     swing=f(p[13]), best=f(p[14]), best_vs=p[15], worst=f(p[16]), worst_vs=p[17]))
-if len(rows) < 300:
-    sys.exit(f'only {len(rows)} teams: refusing to publish')
-if len({r['team'] for r in rows}) != len(rows):
-    sys.exit('duplicate team names')
+ROOT = Path(__file__).resolve().parent
+MIN_TEAMS = 300
+MIN_SWING_GAMES = 5
+SWING_FRACTION = 0.15
+MARGIN_SD = 11
 
-def rank(key, reverse=True):
-    for i, r in enumerate(sorted(rows, key=lambda r: r[key], reverse=reverse)):
-        r[key + '_rk'] = i + 1
-for k in ('adjem', 'adjo', 'adjtot', 'sos', 'ncsos', 'luck'):
-    rank(k)
-rank('adjd', reverse=False)
-rows.sort(key=lambda r: r['adjem_rk'])
+# Column order is the wire format shared with the Node pipeline.
+RATING_FIELDS = (
+    "team", "abbr", "conf", "record", "adjem", "adjo", "adjd", "adjtot",
+    "sos", "ncsos", "ats", "luck", "lined", "swing", "best", "best_vs",
+    "worst", "worst_vs",
+)
+RANK_FIELDS = ("adjem", "adjo", "adjd", "adjtot", "sos", "ncsos", "luck")
+OUTPUT_FIELDS = (
+    "rk", "team", "abbr", "conf", "record", "adjem", "adjo", "adjo_rk",
+    "adjd", "adjd_rk", "adjtot", "adjtot_rk", "sos", "sos_rk", "ncsos",
+    "ncsos_rk", "luck", "luck_rk", "ats", "lined", "swing", "swing_rk",
+    "hitmiss", "swing_games", "best", "best_vs", "worst", "worst_vs",
+)
 
-elig = sorted([r for r in rows if r['lined'] >= 5 and r['swing'] is not None], key=lambda r: -r['swing'])
-cut = max(1, round(0.15 * len(elig)))
-for r in rows:
-    r['swing_rk'] = None
-for i, r in enumerate(elig):
-    r['swing_rk'] = i + 1
-for r in rows:
-    r['hitmiss'] = 1 if (r['swing_rk'] is not None and r['swing_rk'] <= cut) else 0
-    r['swing_games'] = r['lined']
 
-order = ['adjem_rk', 'team', 'abbr', 'conf', 'record', 'adjem', 'adjo', 'adjo_rk', 'adjd', 'adjd_rk', 'adjtot', 'adjtot_rk',
-         'sos', 'sos_rk', 'ncsos', 'ncsos_rk', 'luck', 'luck_rk', 'ats', 'lined', 'swing', 'swing_rk', 'hitmiss',
-         'swing_games', 'best', 'best_vs', 'worst', 'worst_vs']
-out_rows = [{('rk' if k == 'adjem_rk' else k): r[k] for k in order} for r in rows]
+def parse_fit(text):
+    mu, hca, spread, total, lined, games, teams, through = text.strip().split("|")
+    return {
+        "mu": float(mu),
+        "hca": float(hca),
+        "rmse_spread": float(spread),
+        "rmse_total": float(total),
+        "games_lined": int(lined),
+        "games_all": int(games),
+        "teams": int(teams),
+        "through": through,
+    }
 
-meta = [
-    {"label": "Line source", "value": f"ESPN pickcenter, DraftKings closing spread and total for every D1 game Oct 30 - {through}"},
-    {"label": "Games with lines", "value": n_lined},
-    {"label": "pipeline.js", "value": rd('pipeline.js'), "type": "code", "lang": "javascript"},
-    {"label": "build.py", "value": open(os.path.abspath(__file__), encoding='utf-8').read(), "type": "code", "lang": "python"},
-]
-dump = lambda n, obj: json.dump(obj, open(os.path.join(HERE, n), 'w', encoding='utf-8'), ensure_ascii=False)
-dump('ratings.json', {"rows": out_rows, "meta": meta})
-dump('fit.json', {"rows": [dict(mu=mu, hca=hca, rmse_spread=float(rmse_s), rmse_total=float(rmse_t), games_lined=int(n_lined),
-                                 games_all=int(n_all), teams=int(n_teams), through=through,
-                                 swing_cut=elig[cut - 1]['swing'], swing_flagged=cut)], "meta": meta[:3]})
 
-by = {r['team']: r for r in rows}
-Phi = lambda z: 0.5 * (1 + math.erf(z / math.sqrt(2)))
-slate = []
-raw = rd('slate_raw.txt') if os.path.exists(os.path.join(HERE, 'slate_raw.txt')) else ''
-for line in raw.splitlines():
-    if not line.strip():
-        continue
-    h, a, n, sp, ou = line.split('|')
-    if h not in by or a not in by:
-        continue
-    H, A, sp, ou = by[h], by[a], float(sp), float(ou)
-    edge = 0 if n == '1' else hca / 2
-    hp, ap = H['adjo'] + A['adjd'] - mu + edge, A['adjo'] + H['adjd'] - mu - edge
-    m = hp - ap
-    slate.append(dict(game=f"{a} at {h}" if n != '1' else f"{a} vs {h}", away=a, home=h, line=sp, total=ou,
-                      rating_line=round(-m, 1), rating_total=round(hp + ap, 1), proj=f"{round(hp)}-{round(ap)}",
-                      home_win_pct=round(100 * Phi(m / 11), 1), gap=round(-m - sp, 1),
-                      _k=max(H['adjem'], A['adjem'])))
-slate.sort(key=lambda s: -s.pop('_k') if '_k' in s else 0)
-dump('slate.json', {"rows": slate, "meta": [meta[0], meta[3]]})
-print(f'ok: {len(out_rows)} teams, {len(slate)} games on {through}, #1 {out_rows[0]["team"]} {out_rows[0]["adjem"]:+.2f}, '
-      f'{cut} flagged (swing >= {elig[cut - 1]["swing"]})')
+def parse_ratings(text):
+    rows = []
+    for number, line in enumerate(text.splitlines(), start=1):
+        fields = line.split("|")
+        if len(fields) != len(RATING_FIELDS):
+            raise ValueError(f"ratings line {number}: expected 18 fields, got {len(fields)}")
+        row = dict(zip(RATING_FIELDS, fields))
+        for key in (*RANK_FIELDS, "ats"):
+            row[key] = float(row[key])
+        for key in ("swing", "best", "worst"):
+            row[key] = float(row[key]) if row[key] else None
+        row["lined"] = int(row["lined"])
+        rows.append(row)
+
+    if len(rows) < MIN_TEAMS:
+        raise ValueError(f"only {len(rows)} teams: refusing to publish")
+    if len({row["team"] for row in rows}) != len(rows):
+        raise ValueError("duplicate team names")
+    return rows
+
+
+def rank_teams(rows):
+    """Assign ranks in place. Stable ties use input order, then AdjEM for Swing."""
+    for key in RANK_FIELDS:
+        ordered = sorted(rows, key=lambda row: row[key], reverse=key != "adjd")
+        rank_key = "rk" if key == "adjem" else f"{key}_rk"
+        for rank, row in enumerate(ordered, start=1):
+            row[rank_key] = rank
+    rows.sort(key=lambda row: row["rk"])
+
+    eligible = [
+        row for row in rows
+        if row["lined"] >= MIN_SWING_GAMES and row["swing"] is not None
+    ]
+    eligible.sort(key=lambda row: row["swing"], reverse=True)
+    count = max(1, round(SWING_FRACTION * len(eligible))) if eligible else 0
+    for row in rows:
+        row["swing_games"] = row["lined"]
+        row["swing_rk"] = None
+        row["hitmiss"] = 0
+    for rank, row in enumerate(eligible, start=1):
+        row["swing_rk"] = rank
+        row["hitmiss"] = int(rank <= count)
+    return {
+        "swing_cut": eligible[count - 1]["swing"] if count else None,
+        "swing_flagged": count,
+    }
+
+
+def project_game(home, away, neutral, line, total, fit):
+    edge = 0 if neutral else fit["hca"] / 2
+    home_points = home["adjo"] + away["adjd"] - fit["mu"] + edge
+    away_points = away["adjo"] + home["adjd"] - fit["mu"] - edge
+    margin = home_points - away_points
+    probability = 0.5 * (1 + math.erf((margin / MARGIN_SD) / math.sqrt(2)))
+    separator = " vs " if neutral else " at "
+    return {
+        "game": away["team"] + separator + home["team"],
+        "away": away["team"],
+        "home": home["team"],
+        "line": line,
+        "total": total,
+        "rating_line": round(-margin, 1),
+        "rating_total": round(home_points + away_points, 1),
+        "proj": f"{round(home_points)}-{round(away_points)}",
+        "home_win_pct": round(100 * probability, 1),
+        "gap": round(-margin - line, 1),
+    }
+
+
+def build_slate(text, rows, fit):
+    teams = {row["team"]: row for row in rows}
+    games = []
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        home, away, neutral, spread, total = line.split("|")
+        if home not in teams or away not in teams:
+            continue
+        games.append(project_game(
+            teams[home], teams[away], neutral == "1", float(spread), float(total), fit
+        ))
+
+    def strongest_team(game):
+        return max(teams[game["home"]]["adjem"], teams[game["away"]]["adjem"])
+
+    return sorted(games, key=strongest_team, reverse=True)
+
+
+def source_entry(filename, language):
+    return {
+        "label": filename,
+        "value": (ROOT / filename).read_text(encoding="utf-8"),
+        "type": "code",
+        "lang": language,
+    }
+
+
+def build(directory=ROOT):
+    def read(name):
+        return (directory / name).read_text(encoding="utf-8")
+
+    fit = parse_fit(read("fit_raw.txt"))
+    rows = parse_ratings(read("ratings_raw.txt"))
+    if fit["teams"] != len(rows):
+        raise ValueError("team count differs between fit and ratings")
+    fit.update(rank_teams(rows))
+    ratings = [{key: row[key] for key in OUTPUT_FIELDS} for row in rows]
+    raw_slate = read("slate_raw.txt") if (directory / "slate_raw.txt").exists() else ""
+    slate = build_slate(raw_slate, rows, fit)
+
+    source = {
+        "label": "Line source",
+        "value": f"ESPN pickcenter, first odds entry per game through {fit['through']}",
+    }
+    pipeline = [
+        source_entry(filename, "javascript")
+        for filename in (
+            "scripts/fetch_and_fit.mjs", "scripts/espn.mjs", "scripts/model.mjs",
+            "scripts/ratings.mjs", "docs/probability.mjs",
+        )
+    ]
+    builder = source_entry("build.py", "python")
+    metadata = [source, {"label": "Games with lines", "value": str(fit["games_lined"])}, *pipeline]
+    outputs = {
+        "ratings.json": {"rows": ratings, "meta": [*metadata, builder]},
+        "fit.json": {"rows": [fit], "meta": metadata},
+        "slate.json": {"rows": slate, "meta": [source, builder]},
+    }
+    # Validate all three payloads before replacing any output, including NaN checks.
+    encoded = {
+        name: json.dumps(payload, ensure_ascii=False, allow_nan=False)
+        for name, payload in outputs.items()
+    }
+    for name, content in encoded.items():
+        (directory / name).write_text(content, encoding="utf-8")
+    print(
+        f"ok: {len(rows)} teams, {len(slate)} games on {fit['through']}, "
+        f"#1 {rows[0]['team']} {rows[0]['adjem']:+.2f}, {fit['swing_flagged']} flagged"
+    )
+
+
+if __name__ == "__main__":
+    try:
+        build()
+    except (OSError, ValueError) as error:
+        raise SystemExit(str(error)) from error
