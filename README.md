@@ -60,6 +60,10 @@ Because every team is rated against every opponent at once, schedule strength is
 
 ### 3. Rank teams by AdjEM
 
+Select a team name to open its profile without losing your filters. The chart shows Vegas-implied AdjEM, offense, defense and national rank on saved dates plus the current refresh. Lower defensive ratings and smaller rank numbers plot higher. Tap a point, use the arrow keys or expand the historical table for exact values. The dates are irregular and the connecting lines do not represent additional observations.
+
+The refresh builds `docs/data/history.json` from earlier dated snapshots in the same season. Profiles load that file on demand. The latest point comes directly from the current rankings, so a Saturday refresh appears only once. Records and performance against the spread are shown separately from the strength fit.
+
 The team filters work together. Strength uses national rank, even within a conference. Market performance groups teams by positive, zero or negative average ATS margin among teams with at least one lined final.
 
 Momentum compares current AdjEM with the latest earlier Saturday snapshot. A change of at least +0.50 points is Rising, a change of -0.50 or less is Falling, and smaller changes are Stable. The Change column shows the difference. The refresh writes the comparison date and ratings to `docs/data/baseline.json`. If a Saturday is missing, it checks the preceding Saturday. Without a match, the team stays unclassified.

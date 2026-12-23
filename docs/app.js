@@ -2,7 +2,7 @@
 // All data is rendered with textContent, never innerHTML.
 import { $, el } from './dom.js';
 import { initMatchup } from './matchup-view.js';
-import { initRankings } from './rankings-view.js?v=3';
+import { initRankings } from './rankings-view.js?v=4';
 import { initConferences } from './conferences.js?v=3';
 import {
   formatDate,
@@ -13,7 +13,8 @@ import {
   formatSignedNumber,
 } from './format.mjs';
 import { hideTip } from './tooltip.js';
-import { initBracket } from './bracket-view.js';
+import { initBracket } from './bracket-view.js?v=4';
+import { initProfiles } from './profile.js';
 import { initTabs } from './tabs.js';
 
 function renderHeader(fit, rows) {
@@ -104,15 +105,17 @@ async function main() {
       loadBaseline(),
     ]);
     renderHeader(fit, rows);
+    const compareTeams = initMatchup(rows, fit, openTab);
+    const bracket = initBracket(rows, fit, compareTeams);
+    const openProfile = initProfiles(rows, fit.through, bracket);
     const showConferenceTeams = initRankings(
       rows,
       openTab,
       baseline?.date < fit.through ? baseline : null,
+      openProfile,
     );
-    const compareTeams = initMatchup(rows, fit, openTab);
     renderSlate(slate, fit);
     initConferences(rows, showConferenceTeams);
-    initBracket(rows, fit, compareTeams);
   } catch (err) {
     $('through').textContent = 'Ratings unavailable';
     $('load-error').hidden = false;

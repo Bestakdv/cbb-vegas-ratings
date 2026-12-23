@@ -90,4 +90,5 @@ export function initBracket(rows, fit, compareTeams) {
   }
   $('stages').replaceChildren(...buttons);
   display(1);
+  return bracket;
 }

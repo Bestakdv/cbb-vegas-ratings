@@ -7,10 +7,11 @@
 <meta name="description" content="NCAA Division I men's basketball team and conference rankings, matchup predictions and a projected March Madness bracket based on market spreads and totals.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/svg+xml" href="basketball.svg">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <link rel="stylesheet" href="bracket.css">
+<link rel="stylesheet" href="profile.css">
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </head>
 <body>
 <header class="masthead">
@@ -37,6 +38,7 @@
     <div class="kpis" id="kpis" role="group" aria-label="Model summary"></div>
     <div class="card">
       <h2 id="h-rankings">Team rankings</h2>
+      <p class="profile-hint">Select a team name to see its profile and rating history.</p>
       <div class="team-filters">
         <label class="field"><span>Search</span><input type="search" id="q" placeholder="Team name" autocomplete="off"></label>
         <label class="field"><span>Conference</span><select id="conf"><option value="">All conferences</option></select></label>

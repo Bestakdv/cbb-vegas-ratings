@@ -156,12 +156,20 @@ function inconsistencyDetails(row) {
   ];
 }
 
-function rowFor(row, maxMargin) {
+function rowFor(row, maxMargin, openProfile) {
   const cells = [];
   for (const column of columns) {
     let td;
     if (column.key === 'team') {
-      const children = [el('span', { className: 'team-name', text: row.team, title: row.team })];
+      const name = el(openProfile ? 'button' : 'span', {
+        className: 'team-name', text: row.team, title: row.team,
+      });
+      if (openProfile) {
+        name.type = 'button';
+        name.setAttribute('aria-haspopup', 'dialog');
+        name.addEventListener('click', () => openProfile(row));
+      }
+      const children = [name];
       if (consistencyFor(row) === 'inconsistent') {
         const button = el('button', {
           className: 'inconsistency-marker',
@@ -204,7 +212,7 @@ function rowFor(row, maxMargin) {
   return el('tr', {}, cells);
 }
 
-export function initRankings(rows, openTab, baseline) {
+export function initRankings(rows, openTab, baseline, openProfile) {
   // A cached page may still have the previous checkbox instead of the dropdown.
   const consistency = $('consistency');
   const legacyCheckbox = $('onlyswing');
@@ -248,7 +256,7 @@ export function initRankings(rows, openTab, baseline) {
       }
     }
     hideTip();
-    $('rank-body').replaceChildren(...list.map((row) => rowFor(row, maxMargin)));
+    $('rank-body').replaceChildren(...list.map((row) => rowFor(row, maxMargin, openProfile)));
     $('count').textContent =
       list.length === ratings.length
         ? `${list.length} teams`
