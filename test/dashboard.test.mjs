@@ -1,16 +1,46 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { lineText, sgn } from '../docs/format.mjs';
+import {
+  formatAbsoluteValue,
+  formatDate,
+  formatDay,
+  formatInteger,
+  formatLine,
+  formatNumber,
+  formatSignedNumber,
+} from '../docs/format.mjs';
 import { rankConferences, selectTeams, withAtsRanks } from '../docs/rankings.mjs';
 
 const teams = [
   { team: 'North', abbr: 'NU', rk: 1, conf: 'A', record: '4-2', ats: 1, swing: null, adjem: 6 },
-  { team: 'South', abbr: 'SU', rk: 2, conf: 'B', record: '6-3', ats: 3, swing: 9, adjem: 2, hitmiss: 1 },
-  { team: 'West', abbr: 'WU', rk: 3, conf: 'A', record: '0-0', ats: 3, swing: 9, adjem: -2, hitmiss: 1 },
+  {
+    team: 'South',
+    abbr: 'SU',
+    rk: 2,
+    conf: 'B',
+    record: '6-3',
+    ats: 3,
+    swing: 9,
+    adjem: 2,
+    hitmiss: 1,
+  },
+  {
+    team: 'West',
+    abbr: 'WU',
+    rk: 3,
+    conf: 'A',
+    record: '0-0',
+    ats: 3,
+    swing: 9,
+    adjem: -2,
+    hitmiss: 1,
+  },
 ];
 
 function names(options) {
-  return selectTeams(teams, { key: 'rk', direction: 1, search: '', ...options }).map((row) => row.team);
+  return selectTeams(teams, { key: 'rk', direction: 1, search: '', ...options }).map(
+    (row) => row.team,
+  );
 }
 
 test('ATS ranking preserves feed order for ties without modifying source teams', () => {
@@ -45,9 +75,24 @@ test('conference averages break ties alphabetically and preserve the best team',
 });
 
 test('negative home lines favor home and signed values suppress rounded zero', () => {
-  assert.equal(lineText('Home', 'Away', -3), 'Home \u22123.0');
-  assert.equal(lineText('Home', 'Away', 3), 'Away \u22123.0');
-  assert.equal(lineText('Home', 'Away', -0.04), 'Pick');
-  assert.equal(sgn(-0.04, 1), '0.0');
-  assert.equal(sgn(null, 1), '-');
+  assert.equal(formatLine('Home', 'Away', -3), 'Home \u22123.0');
+  assert.equal(formatLine('Home', 'Away', 3), 'Away \u22123.0');
+  assert.equal(formatLine('Home', 'Away', -0.04), 'Pick');
+  assert.equal(formatSignedNumber(-0.04, 1), '0.0');
+  assert.equal(formatSignedNumber(null, 1), '-');
+});
+
+test('numeric labels distinguish missing values, magnitudes and signed margins', () => {
+  assert.equal(formatInteger(1234), '1,234');
+  assert.equal(formatAbsoluteValue(-2.25, 2), '2.25');
+  assert.equal(formatNumber(-2.25, 2), '\u22122.25');
+  assert.equal(formatNumber(null, 2), '-');
+  assert.equal(formatSignedNumber(NaN, 1), '-');
+  assert.equal(formatSignedNumber(0.04, 1), '0.0');
+  assert.equal(formatSignedNumber(1.25, 2), '+1.25');
+});
+
+test('calendar labels preserve the feed date across daylight saving changes', () => {
+  assert.equal(formatDate('2026-11-01'), 'Nov 1, 2026');
+  assert.equal(formatDay('2026-11-01'), 'Sun, Nov 1');
 });

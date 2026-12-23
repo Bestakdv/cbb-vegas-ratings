@@ -1,120 +1,129 @@
 import { $, el } from './dom.js';
-import { fix, num, sgn } from './format.mjs';
+import { formatAbsoluteValue, formatNumber, formatSignedNumber } from './format.mjs';
 import { selectTeams, withAtsRanks } from './rankings.mjs';
 import { hideTip, toggleTip } from './tooltip.js';
 
 const columns = [
-  { key: 'rk', label: 'Rk', cls: 'c-rank', dir: 1, format: (r) => String(r.rk) },
-  { key: 'team', label: 'Team', cls: 'c-team', dir: 1 },
-  { key: 'conf', label: 'Conf', dir: 1, format: (r) => r.conf },
-  { key: 'record', label: 'W-L', dir: -1, format: (r) => r.record },
+  {
+    key: 'rk',
+    label: 'Rk',
+    className: 'c-rank',
+    initialDirection: 1,
+    format: (row) => String(row.rk),
+  },
+  { key: 'team', label: 'Team', className: 'c-team', initialDirection: 1 },
+  { key: 'conf', label: 'Conf', initialDirection: 1, format: (row) => row.conf },
+  { key: 'record', label: 'W-L', initialDirection: -1, format: (row) => row.record },
   {
     key: 'adjem',
     label: 'AdjEM',
-    dir: -1,
-    num: true,
-    format: (r) => sgn(r.adjem, 2),
+    initialDirection: -1,
+    numeric: true,
+    format: (row) => formatSignedNumber(row.adjem, 2),
     shade: true,
     title: 'Expected margin vs an average D1 team on a neutral floor',
   },
   {
     key: 'adjo',
     label: 'AdjO',
-    dir: -1,
-    num: true,
+    initialDirection: -1,
+    numeric: true,
     rank: 'adjo_rk',
-    format: (r) => num(r.adjo, 1),
+    format: (row) => formatNumber(row.adjo, 1),
     title: 'Expected points scored vs an average D1 team',
   },
   {
     key: 'adjd',
     label: 'AdjD',
-    dir: 1,
-    num: true,
+    initialDirection: 1,
+    numeric: true,
     rank: 'adjd_rk',
-    format: (r) => num(r.adjd, 1),
+    format: (row) => formatNumber(row.adjd, 1),
     title: 'Expected points allowed vs an average D1 team (lower is better)',
   },
   {
     key: 'adjtot',
     label: 'AdjTot',
-    dir: -1,
-    num: true,
+    initialDirection: -1,
+    numeric: true,
     rank: 'adjtot_rk',
-    format: (r) => num(r.adjtot, 1),
+    format: (row) => formatNumber(row.adjtot, 1),
     title: 'Expected game total vs an average team',
   },
   {
     key: 'sos',
     label: 'SOS',
-    dir: -1,
-    num: true,
+    initialDirection: -1,
+    numeric: true,
     rank: 'sos_rk',
-    format: (r) => sgn(r.sos, 2),
+    format: (row) => formatSignedNumber(row.sos, 2),
     title: 'Mean AdjEM of D1 opponents',
   },
   {
     key: 'ncsos',
     label: 'NCSOS',
-    dir: -1,
-    num: true,
+    initialDirection: -1,
+    numeric: true,
     rank: 'ncsos_rk',
-    format: (r) => sgn(r.ncsos, 2),
+    format: (row) => formatSignedNumber(row.ncsos, 2),
     title: 'Mean AdjEM of non-conference D1 opponents',
   },
   {
     key: 'luck',
     label: 'Luck',
-    dir: -1,
-    num: true,
+    initialDirection: -1,
+    numeric: true,
     rank: 'luck_rk',
-    format: (r) => sgn(r.luck, 3),
+    format: (row) => formatSignedNumber(row.luck, 3),
     title: '(Wins - line-implied wins) per game',
   },
   {
     key: 'ats',
     label: 'ATS +/-',
-    dir: -1,
-    num: true,
+    initialDirection: -1,
+    numeric: true,
     rank: 'ats_rk',
-    format: (r) => sgn(r.ats, 1),
+    format: (row) => formatSignedNumber(row.ats, 1),
     title: 'Average margin vs the spread',
   },
   {
     key: 'swing',
     label: 'Swing',
-    dir: -1,
-    num: true,
+    initialDirection: -1,
+    numeric: true,
     rank: 'swing_rk',
-    format: (r) => num(r.swing, 1),
+    format: (row) => formatNumber(row.swing, 1),
     title: 'SD of performance vs the line (ranked with 5+ lined finals)',
   },
   {
     key: 'lined',
     label: 'Lines',
-    dir: -1,
-    num: true,
-    format: (r) => String(r.lined),
+    initialDirection: -1,
+    numeric: true,
+    format: (row) => String(row.lined),
     title: 'Completed games with a spread and total',
   },
 ];
-function buildHead(onSort) {
+
+function renderHeader(onSort) {
   const cells = [];
   for (const column of columns) {
     const th = el('th', {
-      className: [column.cls, column.num ? 'num' : '', 'sortable'].filter(Boolean).join(' '),
+      className: [column.className, column.numeric ? 'num' : '', 'sortable']
+        .filter(Boolean)
+        .join(' '),
       text: column.label,
       title: column.title,
       tabIndex: 0,
       attrs: { scope: 'col' },
     });
     th.dataset.key = column.key;
-    const go = () => onSort(column);
-    th.addEventListener('click', go);
-    th.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        go();
+    const handleSort = () => onSort(column);
+    th.addEventListener('click', handleSort);
+    th.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        handleSort();
       }
     });
     cells.push(th);
@@ -126,13 +135,13 @@ function buildHead(onSort) {
 function swingLines(row) {
   return [
     row.team,
-    `Swings \u00B1${fix(row.swing, 1)} pts vs the line (#${row.swing_rk}).`,
-    `Best: ${sgn(row.best, 1)} ${row.best_vs}. Worst: ${sgn(row.worst, 1)} ${row.worst_vs}.`,
+    `Swings \u00B1${formatAbsoluteValue(row.swing, 1)} pts vs the line (#${row.swing_rk}).`,
+    `Best: ${formatSignedNumber(row.best, 1)} ${row.best_vs}. Worst: ${formatSignedNumber(row.worst, 1)} ${row.worst_vs}.`,
   ];
 }
 
 function rowFor(row, maxMargin) {
-  const tds = [];
+  const cells = [];
   for (const column of columns) {
     let td;
     if (column.key === 'team') {
@@ -144,32 +153,36 @@ function rowFor(row, maxMargin) {
           text: '\u26A1',
           attrs: { 'aria-label': `Swing details for ${row.team}`, 'aria-expanded': 'false' },
         });
-        button.addEventListener('click', (e) => {
-          e.stopPropagation();
+        button.addEventListener('click', (event) => {
+          event.stopPropagation();
           toggleTip(button, swingLines(row));
         });
         children.push(button);
       }
-      td = el('th', { className: column.cls, attrs: { scope: 'row' } }, children);
+      td = el('th', { className: column.className, attrs: { scope: 'row' } }, children);
     } else {
       td = el('td', {
-        className: [column.cls, column.num ? 'num' : ''].filter(Boolean).join(' '),
+        className: [column.className, column.numeric ? 'num' : ''].filter(Boolean).join(' '),
         text: column.format(row),
       });
     }
     if (column.shade) {
       td.classList.add('em');
-      const a = Math.min(1, Math.abs(row.adjem) / maxMargin) * 0.42;
-      td.style.backgroundColor = `rgba(var(${row.adjem >= 0 ? '--pos-rgb' : '--neg-rgb'}), ${a.toFixed(3)})`;
+      const opacity = Math.min(1, Math.abs(row.adjem) / maxMargin) * 0.42;
+      td.style.backgroundColor = `rgba(var(${row.adjem >= 0 ? '--pos-rgb' : '--neg-rgb'}), ${opacity.toFixed(3)})`;
     }
     if (column.key === 'ats' && row.ats) td.classList.add(row.ats > 0 ? 'pos' : 'neg');
-    tds.push(td);
-    if (column.rank)
-      tds.push(
-        el('td', { className: 'rk', text: row[column.rank] == null ? '' : String(row[column.rank]) }),
+    cells.push(td);
+    if (column.rank) {
+      cells.push(
+        el('td', {
+          className: 'rk',
+          text: row[column.rank] == null ? '' : String(row[column.rank]),
+        }),
       );
+    }
   }
-  return el('tr', {}, tds);
+  return el('tr', {}, cells);
 }
 
 export function initRankings(rows, openTab) {
@@ -186,9 +199,11 @@ export function initRankings(rows, openTab) {
     });
     for (const th of $('rank-head').children) {
       if (!th.dataset.key) continue;
-      if (th.dataset.key === state.key)
+      if (th.dataset.key === state.key) {
         th.setAttribute('aria-sort', state.direction > 0 ? 'ascending' : 'descending');
-      else th.removeAttribute('aria-sort');
+      } else {
+        th.removeAttribute('aria-sort');
+      }
     }
     hideTip();
     $('rank-body').replaceChildren(...list.map((row) => rowFor(row, maxMargin)));
@@ -198,14 +213,14 @@ export function initRankings(rows, openTab) {
         : `${list.length} of ${ratings.length} teams`;
   }
 
-  const confs = [...new Set(rows.map((r) => r.conf))].sort();
+  const confs = [...new Set(rows.map((row) => row.conf))].sort();
   $('conf').append(...confs.map((c) => el('option', { value: c, text: c })));
   $('q').addEventListener('input', renderRows);
   $('conf').addEventListener('change', renderRows);
   $('onlyswing').addEventListener('change', renderRows);
 
-  buildHead((column) => {
-    state.direction = state.key === column.key ? -state.direction : column.dir;
+  renderHeader((column) => {
+    state.direction = state.key === column.key ? -state.direction : column.initialDirection;
     state.key = column.key;
     renderRows();
   });

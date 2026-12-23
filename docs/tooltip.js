@@ -2,31 +2,37 @@ import { $, el } from './dom.js';
 
 const tip = $('tip');
 let tipOwner = null;
+const VIEWPORT_PADDING = 8;
+const POINTER_OFFSET = 12;
+
 export function showTip(lines, x, y, owner) {
   if (tipOwner && tipOwner !== owner) hideTip();
   owner?.setAttribute('aria-expanded', 'true');
-  tip.replaceChildren(...lines.map((l, i) => el(i === 0 ? 'strong' : 'div', { text: l })));
+  tip.replaceChildren(...lines.map((line, i) => el(i === 0 ? 'strong' : 'div', { text: line })));
   tip.hidden = false;
   tipOwner = owner || null;
-  const r = tip.getBoundingClientRect(),
-    pad = 8;
-  let left = x + 12,
-    top = y + 12;
-  if (left + r.width > innerWidth - pad) left = Math.max(pad, x - r.width - 12);
-  if (top + r.height > innerHeight - pad) top = Math.max(pad, y - r.height - 12);
+  const tooltipBounds = tip.getBoundingClientRect();
+  let left = x + POINTER_OFFSET;
+  let top = y + POINTER_OFFSET;
+  if (left + tooltipBounds.width > innerWidth - VIEWPORT_PADDING)
+    left = Math.max(VIEWPORT_PADDING, x - tooltipBounds.width - POINTER_OFFSET);
+  if (top + tooltipBounds.height > innerHeight - VIEWPORT_PADDING)
+    top = Math.max(VIEWPORT_PADDING, y - tooltipBounds.height - POINTER_OFFSET);
   tip.style.left = left + 'px';
   tip.style.top = top + 'px';
 }
+
 export function hideTip() {
   tip.hidden = true;
   tipOwner?.setAttribute('aria-expanded', 'false');
   tipOwner = null;
 }
-document.addEventListener('pointerdown', (e) => {
-  if (tipOwner && !tipOwner.contains(e.target)) hideTip();
+
+document.addEventListener('pointerdown', (event) => {
+  if (tipOwner && !tipOwner.contains(event.target)) hideTip();
 });
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') hideTip();
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') hideTip();
 });
 addEventListener(
   'scroll',

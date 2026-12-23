@@ -38,7 +38,10 @@ export function initMatchup(rows, fit, openTab) {
       el('dd', { text: even ? '50.0% each' : `${favorite.team} ${pct.toFixed(1)}%` }),
     ]);
     $('pred').replaceChildren(
-      el('div', { className: 'scores' }, [scoreBox(teamA, pa, favorite === teamA), scoreBox(teamB, pb, favorite === teamB)]),
+      el('div', { className: 'scores' }, [
+        scoreBox(teamA, pa, favorite === teamA),
+        scoreBox(teamB, pb, favorite === teamB),
+      ]),
       summary,
     );
   }

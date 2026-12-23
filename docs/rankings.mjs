@@ -8,6 +8,7 @@ export function withAtsRanks(rows) {
 function recordScore(record) {
   const [wins, losses] = record.split('-').map(Number);
   const games = wins + losses;
+  // The small wins bonus favors longer records at equal win percentages.
   return games ? wins / games + wins / 10000 : 0;
 }
 

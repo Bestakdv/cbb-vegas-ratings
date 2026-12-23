@@ -4,22 +4,37 @@ import { $, el } from './dom.js';
 import { initMatchup } from './matchup-view.js';
 import { initRankings } from './rankings-view.js';
 import { initConferences } from './conferences.js';
-import { fmtDate, fmtDay, int, lineText, num, sgn } from './format.mjs';
+import {
+  formatDate,
+  formatDay,
+  formatInteger,
+  formatLine,
+  formatNumber,
+  formatSignedNumber,
+} from './format.mjs';
 import { hideTip } from './tooltip.js';
 import { initBracket } from './bracket-view.js';
 import { initTabs } from './tabs.js';
 
 function renderHeader(fit, rows) {
-  const [a, b] = rows;
+  const [leader, runnerUp] = rows;
   $('summary').textContent =
-    `${a.team} is No. 1 at ${sgn(a.adjem, 2)}, ${(a.adjem - b.adjem).toFixed(2)} points ahead of ${b.team}. ` +
+    `${leader.team} is No. 1 at ${formatSignedNumber(leader.adjem, 2)}, ${(leader.adjem - runnerUp.adjem).toFixed(2)} points ahead of ${runnerUp.team}. ` +
     `${fit.swing_flagged} teams are flagged as hit-or-miss.`;
-  $('through').textContent = `Through ${fmtDate(fit.through)}. ${fit.teams} D1 teams.`;
+  $('through').textContent = `Through ${formatDate(fit.through)}. ${fit.teams} D1 teams.`;
   const kpis = [
-    ['Games with lines', int(fit.games_lined), `of ${int(fit.games_all)} games since Oct 30`],
-    ['Home-court edge', `${sgn(fit.hca, 2)} pts`, 'fit from the lines alone'],
-    ['Average team score', num(fit.mu, 1), 'points per team per game'],
-    ['Spread fit RMSE', `${num(fit.rmse_spread, 2)} pts`, `totals: ${num(fit.rmse_total, 2)} pts`],
+    [
+      'Games with lines',
+      formatInteger(fit.games_lined),
+      `of ${formatInteger(fit.games_all)} games since Oct 30`,
+    ],
+    ['Home-court edge', `${formatSignedNumber(fit.hca, 2)} pts`, 'fit from the lines alone'],
+    ['Average team score', formatNumber(fit.mu, 1), 'points per team per game'],
+    [
+      'Spread fit RMSE',
+      `${formatNumber(fit.rmse_spread, 2)} pts`,
+      `totals: ${formatNumber(fit.rmse_total, 2)} pts`,
+    ],
   ];
   $('kpis').replaceChildren(
     ...kpis.map(([label, value, detail]) =>
@@ -33,7 +48,7 @@ function renderHeader(fit, rows) {
 }
 
 function renderSlate(rows, fit) {
-  $('h-slate').textContent = `Slate for ${fmtDay(fit.through)}`;
+  $('h-slate').textContent = `Slate for ${formatDay(fit.through)}`;
   if (!rows.length) {
     $('slate-wrap').hidden = true;
     $('slate-note').textContent = 'No lined games on this date yet.';
@@ -44,16 +59,16 @@ function renderSlate(rows, fit) {
   $('slate-body').replaceChildren(
     ...rows.map((game) => {
       const [homePoints, awayPoints] = String(game.proj).split('-');
-      const gap = el('td', { className: 'num', text: sgn(game.gap, 1) });
+      const gap = el('td', { className: 'num', text: formatSignedNumber(game.gap, 1) });
       return el('tr', {}, [
         el('td', { text: game.game }),
-        el('td', { text: lineText(game.home, game.away, game.line) }),
-        el('td', { text: lineText(game.home, game.away, game.rating_line) }),
+        el('td', { text: formatLine(game.home, game.away, game.line) }),
+        el('td', { text: formatLine(game.home, game.away, game.rating_line) }),
         gap,
-        el('td', { className: 'num', text: num(game.total, 1) }),
-        el('td', { className: 'num', text: num(game.rating_total, 1) }),
+        el('td', { className: 'num', text: formatNumber(game.total, 1) }),
+        el('td', { className: 'num', text: formatNumber(game.rating_total, 1) }),
         el('td', { text: `${game.home} ${homePoints}, ${game.away} ${awayPoints}` }),
-        el('td', { className: 'num', text: `${num(game.home_win_pct, 1)}%` }),
+        el('td', { className: 'num', text: `${formatNumber(game.home_win_pct, 1)}%` }),
       ]);
     }),
   );
