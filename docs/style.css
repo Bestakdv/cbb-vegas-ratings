@@ -90,7 +90,6 @@ h2 { font-size: 1.22rem; margin-bottom: 14px; }
   font: inherit; font-size: 0.95rem; color: var(--text); background: var(--page);
   border: 1px solid var(--axis); border-radius: 8px; padding: 6px 9px; min-width: 180px; max-width: 100%;
 }
-.check { display: flex; gap: 6px; align-items: center; padding-bottom: 7px; }
 .count { padding-bottom: 8px; margin-left: auto; }
 
 .table-wrap { overflow: auto; max-height: 72vh; border: 1px solid var(--border); border-radius: 8px; -webkit-overflow-scrolling: touch; }
@@ -114,8 +113,8 @@ th[aria-sort="descending"]::after { content: " \25BC"; font-size: 0.65rem; }
 .rankings th.c-rank, .rankings th.c-team { z-index: 3; }
 .rankings tbody tr:hover .c-rank, .rankings tbody tr:hover .c-team { background-image: linear-gradient(var(--hover), var(--hover)); }
 .team-name { display: inline-block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
-.bolt { font: inherit; border: 0; background: none; padding: 0 2px; margin-left: 4px; cursor: pointer; border-radius: 4px; line-height: 1; }
-.bolt:focus-visible { outline: 2px solid var(--accent); }
+.inconsistency-marker { font: inherit; border: 0; background: none; padding: 0 2px; margin-left: 4px; cursor: pointer; border-radius: 4px; line-height: 1; }
+.inconsistency-marker:focus-visible { outline: 2px solid var(--accent); }
 .em { font-weight: 650; }
 .pos { color: var(--pos-text); }
 .neg { color: var(--neg-text); }

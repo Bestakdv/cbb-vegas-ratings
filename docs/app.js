@@ -20,7 +20,7 @@ function renderHeader(fit, rows) {
   const [leader, runnerUp] = rows;
   $('summary').textContent =
     `${leader.team} is No. 1 at ${formatSignedNumber(leader.adjem, 2)}, ${(leader.adjem - runnerUp.adjem).toFixed(2)} points ahead of ${runnerUp.team}. ` +
-    `${fit.swing_flagged} teams are flagged as hit-or-miss.`;
+    `${fit.swing_flagged} teams are flagged as inconsistent against the spread.`;
   $('through').textContent = `Through ${formatDate(fit.through)}. ${fit.teams} D1 teams.`;
   const kpis = [
     [

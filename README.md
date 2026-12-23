@@ -14,7 +14,7 @@ This project estimates team strength from market spreads and totals. The dashboa
 - **Formulated team strength as a weighted ridge regression** with roughly 1,300 parameters (offense and defense for every team that appears, a league average and a home-court term) and solved it with a hand-written Cholesky decomposition in plain JavaScript (Node). No numerical libraries.
 - **Measured market fit** across 1,418 lined games as of Dec 2, 2026. The ratings reproduced spreads with a 1.73-point RMSE and totals with a 3.32-point RMSE.
 - **Recovers known structure from the data alone,** for example a home-court advantage of about 3.4 points, in line with standard college basketball estimates.
-- **Designed a "Swing" metric** that measures how inconsistent each team is relative to market expectations, and flags the most hit-or-miss teams.
+- **Measured consistency against the spread** and added filters for consistent and inconsistent teams.
 - **Shipped a live dashboard** on GitHub Pages with sortable team rankings, [conference rankings](https://bestakdv.github.io/cbb-vegas-ratings/#conferences), a matchup predictor, a daily slate and a [projected March Madness bracket](https://bestakdv.github.io/cbb-vegas-ratings/#bracket). GitHub Actions refreshes the dashboard daily and saves a weekly snapshot.
 
 ## How it works
@@ -23,7 +23,7 @@ This project estimates team strength from market spreads and totals. The dashboa
 flowchart LR
     A[ESPN scoreboard API<br/>every D1 game] --> B[ESPN summary API<br/>spread + total]
     B --> C[fetch_and_fit.mjs<br/>implied scores, ridge fit,<br/>team stats]
-    C --> D[build.py<br/>ranks, swing flags,<br/>slate projections]
+    C --> D[build.py<br/>ranks, consistency flags,<br/>slate projections]
     D --> E[GitHub Pages dashboard]
     E --> G[Conference rankings<br/>average team AdjEM]
     D --> F[data/YYYY-MM-DD/<br/>weekly snapshot commit]
@@ -60,7 +60,7 @@ Because every team is rated against every opponent at once, schedule strength is
 
 ### 3. Rank teams by AdjEM
 
-Teams rank from highest to lowest AdjEM. Records count all finals. The Lines column counts only completed games with a spread and total, the same games used for Luck, ATS and Swing.
+Teams rank from highest to lowest AdjEM. Records count all finals. The Lines column counts only completed games with a spread and total, the same games used for Luck, ATS and the Inconsistent column.
 
 | Metric | Definition |
 | --- | --- |
@@ -70,7 +70,7 @@ Teams rank from highest to lowest AdjEM. Records count all finals. The Lines col
 | **SOS / NCSOS** | Mean AdjEM of D1 opponents, all games / non-conference only |
 | **Luck** | (actual wins − wins implied by spreads) / games, using a normal model with an 11-point standard deviation |
 | **ATS +/-** | Average margin by which a team beat or missed its spread |
-| **Swing** | Sample standard deviation of final margin plus the team's own spread. The top 15% by rank among teams with at least five lined finals are flagged as hit-or-miss |
+| **Inconsistent** | Sample standard deviation of final margin plus the team's own spread, in points. Among teams with at least five lined finals, the top 15% by rank are Inconsistent 🎢 and the rest are Consistent. Teams with fewer games appear only under All teams |
 
 ### 4. Rank conferences by average AdjEM
 
@@ -121,7 +121,7 @@ Full weekly snapshots are in [`data/`](data/).
 | `docs/probability.mjs` | Shared win probability calculation for Luck and the matchup predictor |
 | `pipeline.js` | Legacy browser implementation retained for reference. New builds embed the active source files in JSON metadata |
 | `scripts/publish_data.py` | Copies the three outputs to the dashboard and saves Saturday or manually requested snapshots |
-| `build.py` | Validates the Node output, computes ranks and Swing flags, projects the day's games and writes `ratings.json`, `fit.json` and `slate.json` (each `{rows, meta}`) |
+| `build.py` | Validates the Node output, computes ranks and consistency flags, projects the day's games and writes `ratings.json`, `fit.json` and `slate.json` (each `{rows, meta}`) |
 | `data/YYYY-MM-DD/` | Weekly snapshots, saved by the Saturday refresh |
 | `docs/` | The dashboard (static HTML, CSS and vanilla JS with d3), served by GitHub Pages. `docs/data/` holds the latest refresh |
 | `.github/workflows/refresh.yml` | The daily GitHub Actions job |
@@ -149,7 +149,7 @@ python -m unittest discover -s test
 
 ## Limitations and next steps
 
-- **Early-season noise:** most teams have under ten lined games in December, so ratings and especially Swing move a lot week to week.
+- **Early-season noise:** most teams have under ten lined games in December, so ratings and especially consistency rankings move a lot week to week.
 - **No pace split:** totals mix tempo and efficiency, so AdjTot is a proxy rather than true possessions.
 - **Market coverage** is limited to one odds entry per game. The model does not average across sportsbooks.
 - **Next:** use the weekly snapshots to measure how well each week's ratings predict the next week's closing lines, add opening-vs-closing line movement, and use the ratings as a baseline feature for a separate game-prediction model aimed at prediction markets.

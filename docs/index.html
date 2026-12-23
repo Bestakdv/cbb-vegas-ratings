@@ -40,7 +40,14 @@
       <div class="filters">
         <label class="field"><span>Search</span><input type="search" id="q" placeholder="Team name" autocomplete="off"></label>
         <label class="field"><span>Conference</span><select id="conf"><option value="">All conferences</option></select></label>
-        <label class="check"><input type="checkbox" id="onlyswing"> Only ⚡ teams</label>
+        <label class="field">
+          <span>Consistency</span>
+          <select id="consistency">
+            <option value="">All teams</option>
+            <option value="inconsistent">🎢 Inconsistent</option>
+            <option value="consistent">Consistent</option>
+          </select>
+        </label>
         <span class="count" id="count" aria-live="polite"></span>
       </div>
       <div class="table-wrap" id="rank-wrap">
@@ -49,7 +56,7 @@
           <tbody id="rank-body"></tbody>
         </table>
       </div>
-      <p class="note">⚡ marks the top 15% by Swing among teams with at least 5 completed games with lines. Tap it for details. Small gray numbers are national ranks.</p>
+      <p class="note">🎢 marks the most inconsistent teams against the spread (top 15%). Select the icon for details. Both consistency filters require at least five lined finals. Small gray numbers are national ranks.</p>
     </div>
   </section>
 
@@ -161,7 +168,7 @@
           <dt>W-L / Lines</dt><dd>W-L counts all finals. The Lines column counts completed games with a spread and total. The three stats below use those games.</dd>
           <dt>Luck</dt><dd>Actual wins minus wins expected from the spreads, divided by games. A value of +0.100 means one extra win per ten games.</dd>
           <dt>ATS +/-</dt><dd>Average points above or below the spread. A six-point favorite winning by ten beats the spread by four.</dd>
-          <dt>Swing</dt><dd>Sample standard deviation of the team's margin against the spread. Higher values mean less consistent results. ⚡ marks the top 15% by rank among teams with at least five lined finals.</dd>
+          <dt>Inconsistent</dt><dd>The column shows the sample standard deviation of a team's margin against the spread, in points. Higher values mean more variable results. Among teams with at least five lined finals, the top 15% by rank are Inconsistent 🎢 and the rest are Consistent.</dd>
         </dl>
       </div>
     </div>

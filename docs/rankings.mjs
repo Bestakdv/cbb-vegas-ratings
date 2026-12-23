@@ -12,12 +12,18 @@ function recordScore(record) {
   return games ? wins / games + wins / 10000 : 0;
 }
 
-export function selectTeams(rows, { key, direction, search, conference, onlySwing }) {
+// Use the published rank and flag because rounded values can tie at the cutoff.
+export function consistencyFor(row) {
+  if (row.swing_rk == null) return null;
+  return row.hitmiss === 1 ? 'inconsistent' : 'consistent';
+}
+
+export function selectTeams(rows, { key, direction, search, conference, consistency }) {
   const query = search.trim().toLowerCase();
   const filtered = rows.filter(
     (row) =>
       (!conference || row.conf === conference) &&
-      (!onlySwing || row.hitmiss === 1) &&
+      (!consistency || consistencyFor(row) === consistency) &&
       (!query || row.team.toLowerCase().includes(query) || row.abbr?.toLowerCase().includes(query)),
   );
 

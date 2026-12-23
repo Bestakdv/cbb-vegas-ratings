@@ -22,7 +22,8 @@ const teams = [
     ats: 3,
     swing: 9,
     adjem: 2,
-    hitmiss: 1,
+    swing_rk: 2,
+    hitmiss: 0,
   },
   {
     team: 'West',
@@ -33,6 +34,7 @@ const teams = [
     ats: 3,
     swing: 9,
     adjem: -2,
+    swing_rk: 1,
     hitmiss: 1,
   },
 ];
@@ -51,13 +53,20 @@ test('ATS ranking preserves feed order for ties without modifying source teams',
   assert.ok(teams.every((row) => !('ats_rk' in row)));
 });
 
-test('search matches names or abbreviations and combines with conference and Swing filters', () => {
+test('search matches names or abbreviations and combines with conference and consistency filters', () => {
   assert.deepEqual(names({ search: ' su ' }), ['South']);
   assert.deepEqual(names({ search: 'oR' }), ['North']);
-  assert.deepEqual(names({ search: 'u', conference: 'A', onlySwing: true }), ['West']);
+  assert.deepEqual(names({ search: 'u', conference: 'A', consistency: 'inconsistent' }), ['West']);
 });
 
-test('missing Swing sorts last and ties follow overall rank in either direction', () => {
+test('consistency filters split tied values by flag and exclude unranked teams', () => {
+  assert.deepEqual(names({ consistency: '' }), ['North', 'South', 'West']);
+  assert.deepEqual(names({ consistency: 'consistent' }), ['South']);
+  assert.deepEqual(names({ consistency: 'inconsistent' }), ['West']);
+  assert.deepEqual(names({ consistency: 'consistent', conference: 'A' }), []);
+});
+
+test('missing inconsistency values sort last and ties follow overall rank in either direction', () => {
   for (const direction of [-1, 1]) {
     assert.deepEqual(names({ key: 'swing', direction }), ['South', 'West', 'North']);
   }

@@ -1,6 +1,6 @@
 import { $, el } from './dom.js';
 import { formatAbsoluteValue, formatNumber, formatSignedNumber } from './format.mjs';
-import { selectTeams, withAtsRanks } from './rankings.mjs';
+import { consistencyFor, selectTeams, withAtsRanks } from './rankings.mjs';
 import { hideTip, toggleTip } from './tooltip.js';
 
 const columns = [
@@ -88,12 +88,12 @@ const columns = [
   },
   {
     key: 'swing',
-    label: 'Swing',
+    label: 'Inconsistent',
     initialDirection: -1,
     numeric: true,
     rank: 'swing_rk',
     format: (row) => formatNumber(row.swing, 1),
-    title: 'SD of performance vs the line (ranked with 5+ lined finals)',
+    title: 'Standard deviation of margin against the spread in points. Higher values mean less consistency.',
   },
   {
     key: 'lined',
@@ -132,10 +132,11 @@ function renderHeader(onSort) {
   $('rank-head').replaceChildren(...cells);
 }
 
-function swingLines(row) {
+function inconsistencyDetails(row) {
   return [
     row.team,
-    `Swings \u00B1${formatAbsoluteValue(row.swing, 1)} pts vs the line (#${row.swing_rk}).`,
+    `🎢 Inconsistent (#${row.swing_rk})`,
+    `Standard deviation against the spread: ${formatAbsoluteValue(row.swing, 1)} points.`,
     `Best: ${formatSignedNumber(row.best, 1)} ${row.best_vs}. Worst: ${formatSignedNumber(row.worst, 1)} ${row.worst_vs}.`,
   ];
 }
@@ -146,16 +147,16 @@ function rowFor(row, maxMargin) {
     let td;
     if (column.key === 'team') {
       const children = [el('span', { className: 'team-name', text: row.team, title: row.team })];
-      if (row.hitmiss === 1) {
+      if (consistencyFor(row) === 'inconsistent') {
         const button = el('button', {
-          className: 'bolt',
+          className: 'inconsistency-marker',
           type: 'button',
-          text: '\u26A1',
-          attrs: { 'aria-label': `Swing details for ${row.team}`, 'aria-expanded': 'false' },
+          text: '🎢',
+          attrs: { 'aria-label': `Inconsistent against the spread. Show details for ${row.team}`, 'aria-expanded': 'false' },
         });
         button.addEventListener('click', (event) => {
           event.stopPropagation();
-          toggleTip(button, swingLines(row));
+          toggleTip(button, inconsistencyDetails(row));
         });
         children.push(button);
       }
@@ -195,7 +196,7 @@ export function initRankings(rows, openTab) {
       ...state,
       search: $('q').value,
       conference: $('conf').value,
-      onlySwing: $('onlyswing').checked,
+      consistency: $('consistency').value,
     });
     for (const th of $('rank-head').children) {
       if (!th.dataset.key) continue;
@@ -217,7 +218,7 @@ export function initRankings(rows, openTab) {
   $('conf').append(...confs.map((c) => el('option', { value: c, text: c })));
   $('q').addEventListener('input', renderRows);
   $('conf').addEventListener('change', renderRows);
-  $('onlyswing').addEventListener('change', renderRows);
+  $('consistency').addEventListener('change', renderRows);
 
   renderHeader((column) => {
     state.direction = state.key === column.key ? -state.direction : column.initialDirection;
@@ -227,7 +228,7 @@ export function initRankings(rows, openTab) {
   renderRows();
   return function showConferenceTeams(conf) {
     $('q').value = '';
-    $('onlyswing').checked = false;
+    $('consistency').value = '';
     $('conf').value = conf;
     renderRows();
     openTab('teams');
