@@ -1,3 +1,25 @@
+# Data freshness and line sources
+
+## Purpose
+
+Let readers check when the displayed data was collected, how many games had usable lines, and which sportsbooks ESPN identified. Keep the game date distinct from collection time.
+
+## Acceptance criteria
+
+- Show the through date, team count and an Eastern time stamp in the dashboard header. Show the date of the timestamp even when it differs from the through date. Use daylight-aware formatting.
+- Record collection completion in UTC immediately after the ESPN requests finish. Count provider names only from the first odds entry for each game with a usable spread and total. Group unnamed providers separately. Do not infer closing status.
+- Show the share and counts of games with lines, plus provider counts in an accessible disclosure on the Teams tab. Use the published fit as the source of coverage. Do not fetch extra data on page load.
+- For the existing dashboard only, use the verified data commit time labeled “Snapshot saved”. Never derive a fetch time from the page clock or a rebuild. Missing or invalid metadata must leave rankings usable and make unavailable details explicit.
+- Preserve the eight-field raw fit, all model outputs, historical snapshots and the existing schedule. Store optional refresh details in the fit row so future snapshots retain them. Reject mismatched collection metadata.
+
+## Verification loop
+
+1. Exercise provider selection, missing names, coverage, timestamps across DST, stale metadata and legacy inputs with offline tests.
+2. Run the pipeline and builder on simulated ESPN responses. Compare all ratings, fit statistics and projections with the original code.
+3. In a real browser, check desktop and mobile layouts, keyboard expansion, the existing snapshot, fresh and legacy data, cached markup and dashboard navigation. Correct discrepancies and repeat before committing.
+
+---
+
 # Biggest Movers
 
 ## Purpose
