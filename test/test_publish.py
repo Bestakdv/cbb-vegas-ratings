@@ -4,7 +4,7 @@ from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.publish_data import publish, publish_baseline
+from scripts.publish_data import publish, publish_baseline, publish_history
 
 
 class PublishTests(unittest.TestCase):
@@ -56,3 +56,19 @@ class PublishTests(unittest.TestCase):
             })
             self.assertEqual(baseline("2026-12-29")["date"], "2026-12-19")
             self.assertIsNone(baseline("2027-01-05"))
+
+    def test_history_only_exports_earlier_current_season_ratings(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "docs" / "data" / "history.json"
+            output.parent.mkdir(parents=True)
+            ratings = {"adjem": 11, "adjo": 80, "adjd": 69, "rk": 20}
+            for day in ("2026-03-01", "2026-12-17", "2026-12-19", "2026-12-22"):
+                path = root / "data" / day / "ratings.json"
+                path.parent.mkdir(parents=True)
+                path.write_text(json.dumps({"rows": [{"team": "Example", "ats": 3, **ratings}]}))
+
+            publish_history(root, date(2026, 12, 19))
+            self.assertEqual(json.loads(output.read_text()), {"2026-12-17": {"Example": ratings}})
+            publish_history(root, date(2027, 1, 2))
+            self.assertEqual(len(json.loads(output.read_text())), 3)

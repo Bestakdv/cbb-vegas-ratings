@@ -30,6 +30,25 @@ def publish_baseline(root, through):
     output.write_text(json.dumps(baseline, ensure_ascii=False), encoding="utf-8")
 
 
+def publish_history(root, through):
+    """Export this season's saved ratings without duplicating embedded source metadata."""
+    season_year = through.year if through.month >= 10 else through.year - 1
+    season_start = date(season_year, 10, 1)
+    history = {}
+    for path in sorted((root / "data").glob("????-??-??/ratings.json")):
+        day = date.fromisoformat(path.parent.name)
+        if not season_start <= day < through:
+            continue
+        rows = json.loads(path.read_text(encoding="utf-8"))["rows"]
+        history[day.isoformat()] = {
+            row["team"]: {key: row[key] for key in ("adjem", "adjo", "adjd", "rk")}
+            for row in rows
+        }
+
+    output = root / "docs" / "data" / "history.json"
+    output.write_text(json.dumps(history, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def publish(root, snapshot=False):
     def first_row(name):
         return json.loads((root / name).read_text(encoding="utf-8"))["rows"][0]
@@ -47,6 +66,7 @@ def publish(root, snapshot=False):
             copyfile(root / filename, directory / filename)
 
     publish_baseline(root, through)
+    publish_history(root, through)
     return {
         "kind": "Weekly" if save_snapshot else "Daily",
         "date": through.isoformat(),
