@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CBB Vegas Ratings</title>
-<meta name="description" content="Power ratings for every NCAA Division I men's basketball team, built only from Vegas closing lines.">
+<meta name="description" content="NCAA Division I men's basketball team and conference rankings based on market spreads and totals.">
 <meta name="color-scheme" content="light dark">
 <link rel="stylesheet" href="style.css">
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
@@ -16,12 +16,19 @@
     <h1>CBB Vegas Ratings</h1>
     <p class="summary" id="summary">Loading ratings...</p>
     <p class="through" id="through"></p>
+    <nav aria-label="Dashboard">
+      <a href="#teams">Team rankings</a>
+      <a href="#conferences">Conference rankings</a>
+      <a href="#matchup">Matchup predictor</a>
+      <a href="#games">Slate</a>
+      <a href="#how">How it works</a>
+    </nav>
   </header>
 
   <section class="kpis" id="kpis" aria-label="Model summary"></section>
 
-  <section class="card" aria-labelledby="h-rankings">
-    <h2 id="h-rankings">Rankings</h2>
+  <section class="card" id="teams" aria-labelledby="h-rankings">
+    <h2 id="h-rankings">Team rankings</h2>
     <div class="filters">
       <label class="field"><span>Search</span><input type="search" id="q" placeholder="Team name" autocomplete="off"></label>
       <label class="field"><span>Conference</span><select id="conf"><option value="">All conferences</option></select></label>
@@ -34,11 +41,11 @@
         <tbody id="rank-body"></tbody>
       </table>
     </div>
-    <p class="note">⚡ marks the most hit-or-miss teams: the top 15% by Swing among teams with at least 5 lined games. Tap it for details. Small gray numbers are national ranks.</p>
+    <p class="note">⚡ marks the top 15% by Swing among teams with at least 5 completed games with lines. Tap it for details. Small gray numbers are national ranks.</p>
   </section>
 
   <div class="two">
-    <section class="card" aria-labelledby="h-match">
+    <section class="card" id="matchup" aria-labelledby="h-match">
       <h2 id="h-match">Matchup predictor</h2>
       <div class="filters">
         <label class="field"><span>Team A</span><select id="ta"></select></label>
@@ -53,17 +60,29 @@
       <div class="pred" id="pred" aria-live="polite"></div>
     </section>
 
-    <section class="card" aria-labelledby="h-conf">
-      <h2 id="h-conf">Average AdjEM by conference</h2>
-      <div id="conf-chart" class="chart"></div>
-      <details class="tableview">
-        <summary>Show as table</summary>
-        <div class="table-wrap short"><table id="conf-table"><thead><tr><th>Conf</th><th class="num">Teams</th><th class="num">Avg AdjEM</th><th>Best team</th></tr></thead><tbody></tbody></table></div>
-      </details>
+    <section class="card" id="conferences" aria-labelledby="h-conf">
+      <div class="conf-heading">
+        <h2 id="h-conf">Conference rankings</h2>
+        <button type="button" id="conf-toggle" aria-controls="conf-wrap conf-chart" hidden>Show chart</button>
+      </div>
+      <p class="note">Ranked by average AdjEM. Each team counts equally.</p>
+      <div id="conf-wrap">
+        <p class="note">Select a conference to see its teams.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-labelledby="h-conf">
+          <table id="conf-table" aria-labelledby="h-conf">
+            <thead><tr>
+              <th class="num">Rank</th><th>Conference</th><th class="num">Avg AdjEM</th>
+              <th class="num">Teams</th><th>Top team (AdjEM)</th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="conf-chart" class="chart" hidden></div>
     </section>
   </div>
 
-  <section class="card" aria-labelledby="h-slate">
+  <section class="card" id="games" aria-labelledby="h-slate">
     <h2 id="h-slate">Today's slate</h2>
     <p class="note" id="slate-note"></p>
     <div class="table-wrap short" id="slate-wrap">
@@ -77,25 +96,41 @@
     </div>
   </section>
 
-  <section class="card">
-    <details class="how">
-      <summary><h2>How the ratings are built</h2></summary>
-      <p>Every Vegas closing line is treated as an expert forecast. A spread <i>s</i> (home side) and total <i>T</i> pin down the score the market expects: home = (T - s) / 2, away = (T + s) / 2. Each implied score is modeled as <code>points = mu + O[team] + D[opponent] ± h/2</code>, and all terms are fit at once by weighted ridge regression (lambda 0.1, recent games weighted up to 1.0 from 0.55). Because every team is rated against every opponent at once, schedule strength is handled automatically.</p>
-      <dl class="defs">
-        <dt>AdjEM</dt><dd>O - D: expected margin against an average D1 team on a neutral floor.</dd>
-        <dt>AdjO / AdjD</dt><dd>Expected points scored / allowed against an average D1 team.</dd>
-        <dt>AdjTot</dt><dd>Expected game total against an average team, a stand-in for tempo (lines alone can't separate pace from efficiency).</dd>
-        <dt>SOS / NCSOS</dt><dd>Mean AdjEM of D1 opponents, all games / non-conference only.</dd>
-        <dt>Luck</dt><dd>(actual wins - wins implied by each closing line) / games, using a normal model with an 11-point standard deviation.</dd>
-        <dt>ATS +/-</dt><dd>Average margin by which a team beat or missed its closing spread.</dd>
-        <dt>Swing</dt><dd>Standard deviation of (final margin + own closing spread): how much a team's performance bounces around market expectations. The top 15% (min. 5 games) are flagged as hit-or-miss.</dd>
-        <dt>Matchup</dt><dd>Team A points = AdjO[A] + AdjD[B] - mu ± h/2. Win probability = Phi(margin / 11).</dd>
-      </dl>
-    </details>
+  <section class="card" id="how" aria-labelledby="h-how">
+    <h2 id="h-how">How it works</h2>
+    <div class="guide">
+      <div>
+        <h3>From betting lines to ratings</h3>
+        <p>A home team favored by 6 in a game with a total of 150 has an implied score of 78 to 72. The ratings use those implied scores. Final scores only affect records and performance against the market.</p>
+        <p>For a home spread <i>s</i> and total <i>T</i>, the home score is <code>(T − s) / 2</code> and the away score is <code>(T + s) / 2</code>. A negative spread favors the home team.</p>
+        <p>The model fits offense, defense and home-court advantage together across all lined games. This accounts for opponent strength. Weights increase linearly from 0.55 to 1 as games get more recent. A ridge penalty of 0.1 keeps teams with few lines closer to average.</p>
+
+        <h3>Team and conference rankings</h3>
+        <p><strong>AdjEM</strong> is the expected margin against an average D1 team on a neutral court. A team at +8 would be favored by eight points. The highest AdjEM ranks first.</p>
+        <p>Each conference ranks by the average AdjEM of all its teams, highest first. For example, teams at +8, +4 and −3 average +3. The top team has the highest AdjEM in that conference. Team filters leave the conference rankings unchanged.</p>
+
+        <h3>Matchups and the slate</h3>
+        <p>To project a score, add the team's AdjO to its opponent's AdjD and subtract the average team score. Add half the home-court edge to the home team and subtract half from the visitor. Skip both adjustments on neutral courts.</p>
+        <p>Win chances use a normal distribution with an 11-point standard deviation. The slate compares projections with the market on the refresh date. A negative gap means the model likes the home team more than the market does.</p>
+        <p>The model already uses those lines. Root mean squared error (RMSE) measures how closely it reproduces spreads and totals across all fitted games. Predicting future games requires a separate test.</p>
+      </div>
+      <div>
+        <h3>Reading the team table</h3>
+        <dl class="defs">
+          <dt>AdjO / AdjD</dt><dd>Points a team would score and allow against an average D1 team. Lower AdjD is better. AdjEM is the difference before rounding.</dd>
+          <dt>AdjTot</dt><dd>Expected combined score against an average team. It gives a rough sense of pace because lines alone cannot separate pace from efficiency.</dd>
+          <dt>SOS / NCSOS</dt><dd>Average AdjEM of D1 opponents through the refresh date. NCSOS counts only non-conference games.</dd>
+          <dt>W-L / Lines</dt><dd>W-L counts all finals. The Lines column counts completed games with a spread and total. The three stats below use those games.</dd>
+          <dt>Luck</dt><dd>Actual wins minus wins expected from the spreads, divided by games. A value of +0.100 means one extra win per ten games.</dd>
+          <dt>ATS +/-</dt><dd>Average points above or below the spread. A six-point favorite winning by ten beats the spread by four.</dd>
+          <dt>Swing</dt><dd>Sample standard deviation of the team's margin against the spread. Higher values mean less consistent results. ⚡ marks the top 15% by rank among teams with at least five lined finals.</dd>
+        </dl>
+      </div>
+    </div>
   </section>
 
   <footer>
-    <p>Lines: DraftKings closing spreads and totals via ESPN. Refreshed every Saturday by GitHub Actions. <a href="https://github.com/Bestakdv/cbb-vegas-ratings">Source and weekly data on GitHub</a>.</p>
+    <p>Spreads and totals come from ESPN. GitHub Actions refreshes the dashboard daily and saves a weekly snapshot. <a href="https://github.com/Bestakdv/cbb-vegas-ratings">Source and snapshots on GitHub</a>.</p>
   </footer>
 </main>
 <div id="tip" class="tip" role="tooltip" hidden></div>

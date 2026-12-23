@@ -88,11 +88,11 @@ const COLS = [
   { key: 'sos', label: 'SOS', dir: -1, num: true, rank: 'sos_rk', f: (r) => sgn(r.sos, 2), title: 'Mean AdjEM of D1 opponents' },
   { key: 'ncsos', label: 'NCSOS', dir: -1, num: true, rank: 'ncsos_rk', f: (r) => sgn(r.ncsos, 2), title: 'Mean AdjEM of non-conference D1 opponents' },
   { key: 'luck', label: 'Luck', dir: -1, num: true, rank: 'luck_rk', f: (r) => sgn(r.luck, 3), title: '(Wins - line-implied wins) per game' },
-  { key: 'ats', label: 'ATS +/-', dir: -1, num: true, rank: 'ats_rk', f: (r) => sgn(r.ats, 1), title: 'Average margin vs the closing spread' },
-  { key: 'swing', label: 'Swing', dir: -1, num: true, rank: 'swing_rk', f: (r) => num(r.swing, 1), title: 'SD of performance vs the line (ranked with 5+ lined games)' },
-  { key: 'lined', label: 'Lines', dir: -1, num: true, f: (r) => String(r.lined), title: 'Games with a closing line' },
+  { key: 'ats', label: 'ATS +/-', dir: -1, num: true, rank: 'ats_rk', f: (r) => sgn(r.ats, 1), title: 'Average margin vs the spread' },
+  { key: 'swing', label: 'Swing', dir: -1, num: true, rank: 'swing_rk', f: (r) => num(r.swing, 1), title: 'SD of performance vs the line (ranked with 5+ lined finals)' },
+  { key: 'lined', label: 'Lines', dir: -1, num: true, f: (r) => String(r.lined), title: 'Completed games with a spread and total' },
 ];
-const state = { key: 'rk', dir: 1, q: '', conf: '', swing: false };
+const state = { key: 'rk', dir: 1 };
 let RATINGS = [], EM_MAX = 1;
 
 function buildHead() {
@@ -155,10 +155,11 @@ function rowFor(r) {
 function renderRows() {
   const c = COLS.find((x) => x.key === state.key);
   const val = c.sort || ((r) => r[c.key]);
-  const q = state.q.trim().toLowerCase();
+  const q = $('q').value.trim().toLowerCase();
+  const conf = $('conf').value, swing = $('onlyswing').checked;
   const list = RATINGS.filter((r) =>
     (!q || r.team.toLowerCase().includes(q) || (r.abbr || '').toLowerCase().includes(q)) &&
-    (!state.conf || r.conf === state.conf) && (!state.swing || r.hitmiss === 1));
+    (!conf || r.conf === conf) && (!swing || r.hitmiss === 1));
   list.sort((a, b) => {
     const x = val(a), y = val(b);
     if (x == null && y == null) return a.rk - b.rk;
@@ -184,9 +185,9 @@ function initRankings(rows) {
   [...rows].sort((a, b) => b.ats - a.ats).forEach((r, i) => (r.ats_rk = i + 1));
   const confs = [...new Set(rows.map((r) => r.conf))].sort();
   $('conf').append(...confs.map((c) => el('option', { value: c, text: c })));
-  $('q').addEventListener('input', (e) => { state.q = e.target.value; renderRows(); });
-  $('conf').addEventListener('change', (e) => { state.conf = e.target.value; renderRows(); });
-  $('onlyswing').addEventListener('change', (e) => { state.swing = e.target.checked; renderRows(); });
+  $('q').addEventListener('input', renderRows);
+  $('conf').addEventListener('change', renderRows);
+  $('onlyswing').addEventListener('change', renderRows);
   buildHead();
   renderRows();
 }
@@ -223,16 +224,19 @@ function initMatchup(rows, fit) {
   update();
 }
 
-/* ---------- conference chart ---------- */
-function confStats(rows) {
-  const m = new Map();
-  for (const r of rows) {
-    const s = m.get(r.conf) || { conf: r.conf, n: 0, sum: 0, best: null };
-    s.n++; s.sum += r.adjem;
-    if (!s.best || r.adjem > s.best.adjem) s.best = r;
-    m.set(r.conf, s);
+/* ---------- conference rankings ---------- */
+function rankConferences(rows) {
+  const conferences = new Map();
+  for (const team of rows) {
+    const stats = conferences.get(team.conf) || { conf: team.conf, n: 0, sum: 0, best: team };
+    stats.n++;
+    stats.sum += team.adjem;
+    if (team.adjem > stats.best.adjem) stats.best = team;
+    conferences.set(team.conf, stats);
   }
-  return [...m.values()].map((s) => ({ ...s, avg: s.sum / s.n })).sort((a, b) => b.avg - a.avg);
+  return [...conferences.values()]
+    .map(({ conf, n, sum, best }) => ({ conf, n, avg: sum / n, best }))
+    .sort((a, b) => b.avg - a.avg || a.conf.localeCompare(b.conf));
 }
 
 function barPath(x0, x1, y, h) {
@@ -241,22 +245,47 @@ function barPath(x0, x1, y, h) {
   return `M${x0},${y}H${x1 + r}Q${x1},${y} ${x1},${y + r}V${y + h - r}Q${x1},${y + h} ${x1 + r},${y + h}H${x0}Z`;
 }
 
-function initConfChart(rows) {
-  const data = confStats(rows);
-  const tbody = $('conf-table').tBodies[0];
-  tbody.replaceChildren(...data.map((d) => el('tr', {}, [
-    el('td', { text: d.conf }), el('td', { className: 'num', text: String(d.n) }),
-    el('td', { className: 'num', text: sgn(d.avg, 2) }), el('td', { text: `${d.best.team} (${sgn(d.best.adjem, 2)})` })])));
+function showConferenceTeams(conf) {
+  $('q').value = '';
+  $('onlyswing').checked = false;
+  $('conf').value = conf;
+  renderRows();
+  $('rank-wrap').scrollTo(0, 0);
+  $('conf').focus({ preventScroll: true });
+  $('teams').scrollIntoView();
+}
 
+function renderConferenceTable(data) {
+  const tbody = $('conf-table').tBodies[0];
+  tbody.replaceChildren(...data.map((d, i) => {
+    const button = el('button', { type: 'button', text: d.conf });
+    button.addEventListener('click', () => showConferenceTeams(d.conf));
+    return el('tr', {}, [
+      el('td', { className: 'num', text: i + 1 }),
+      el('th', { attrs: { scope: 'row' } }, [button]),
+      el('td', { className: 'num em', text: sgn(d.avg, 2) }),
+      el('td', { className: 'num', text: d.n }),
+      el('td', { text: `${d.best.team} (${sgn(d.best.adjem, 2)})` }),
+    ]);
+  }));
+}
+
+function initConferenceChart(data) {
   const host = $('conf-chart');
-  if (!window.d3) { host.append(el('p', { className: 'note', text: 'Chart library did not load. Use the table below.' })); return; }
+  const toggle = $('conf-toggle');
+  toggle.hidden = false;
+  toggle.addEventListener('click', () => {
+    host.hidden = !host.hidden;
+    $('conf-wrap').hidden = !host.hidden;
+    toggle.textContent = host.hidden ? 'Show chart' : 'Show table';
+  });
   const lines = (d) => [d.conf, `Avg AdjEM ${sgn(d.avg, 2)} across ${d.n} teams`, `Best: ${d.best.team} ${sgn(d.best.adjem, 2)}`];
   let lastW = 0;
   const draw = () => {
     const W = Math.round(host.clientWidth);
     if (!W || W === lastW) return;
     lastW = W;
-    const rowH = 20, barH = 12, M = { t: 22, r: 12, b: 6, l: 74 };
+    const rowH = 20, barH = 12, M = { t: 22, r: 16, b: 6, l: 94 };
     const H = M.t + data.length * rowH + M.b;
     const lo = Math.min(0, d3.min(data, (d) => d.avg)), hi = Math.max(0, d3.max(data, (d) => d.avg));
     const x = d3.scaleLinear().domain([lo, hi]).nice().range([M.l, W - M.r]);
@@ -269,6 +298,7 @@ function initConfChart(rows) {
     }
     const rowsG = svg.append('g').selectAll('g').data(data).join('g').attr('class', 'row')
       .attr('transform', (d, i) => `translate(0,${M.t + i * rowH})`);
+    rowsG.append('text').attr('x', 16).attr('y', rowH / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((d, i) => i + 1);
     rowsG.append('text').attr('class', 'ylab').attr('x', M.l - 8).attr('y', rowH / 2).attr('dy', '0.35em').attr('text-anchor', 'end').text((d) => d.conf);
     rowsG.append('path').attr('class', 'bar').attr('d', (d) => barPath(x(0), x(d.avg), (rowH - barH) / 2, barH));
     rowsG.append('rect').attr('class', 'hit').attr('x', 0).attr('y', 0).attr('width', W).attr('height', rowH)
@@ -277,7 +307,7 @@ function initConfChart(rows) {
     svg.append('line').attr('class', 'zero').attr('x1', x(0)).attr('x2', x(0)).attr('y1', M.t - 4).attr('y2', H - M.b);
     host.replaceChildren(svg.node());
   };
-  draw();
+  // The first resize notification arrives when the chart becomes visible.
   new ResizeObserver(draw).observe(host);
 }
 
@@ -321,7 +351,9 @@ async function main() {
     initRankings(rows);
     initMatchup(rows, fit);
     renderSlate(slate.rows, fit);
-    initConfChart(rows);
+    const conferences = rankConferences(rows);
+    renderConferenceTable(conferences);
+    if (window.d3) initConferenceChart(conferences);
   } catch (err) {
     $('summary').textContent = `Could not load the ratings data (${err.message}).`;
     console.error(err);
