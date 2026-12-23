@@ -135,7 +135,7 @@ The Node script fetches games and fits the model. It stops if a scoreboard reque
 
 To preview the dashboard with the committed data, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` from the repository root and open [localhost](http://127.0.0.1:8000/). To preview a fresh fit, copy all three generated JSON files into `docs/data/` together.
 
-The [refresh workflow](.github/workflows/refresh.yml) runs daily at 16:31 UTC with a backup at 18:31 UTC. It commits changes to `docs/data/` and saves a dated snapshot in `data/YYYY-MM-DD/` on Saturdays. You can also run it manually from the Actions tab.
+An external cron job triggers the [refresh workflow](.github/workflows/refresh.yml) daily via `workflow_dispatch`. It commits changes to `docs/data/` and saves a dated snapshot in `data/YYYY-MM-DD/` on Saturdays. You can also run it manually from the Actions tab.
 
 Run `node --test` to verify bracket selection, seeding, advancement and the shared matchup calculations against saved snapshots. The tests run offline.
 
