@@ -82,3 +82,19 @@ test('the dashboard date follows New York midnight on both sides of DST', () => 
   assert.equal(easternDate(new Date('2026-11-02T04:59:59Z')), '2026-11-01');
   assert.equal(easternDate(new Date('2026-11-02T05:00:00Z')), '2026-11-02');
 });
+
+test('collection counts the first odds provider only when that entry has both lines', async () => {
+  const summaries = [
+    { pickcenter: [{ spread: 0, overUnder: 134, provider: { name: ' Book A ' } }] },
+    summary(-2, 135),
+    { pickcenter: [{ spread: 1 }, { spread: 3, overUnder: 140, provider: { name: 'Book B' } }] },
+  ];
+  const season = await fetchSeason('2026-10-30', async path => {
+    if (path.startsWith('scoreboard')) {
+      return { events: summaries.map((_, id) => event(id, 1, 2, 71, 69)) };
+    }
+    return summaries[Number(path.split('=')[1])];
+  }, quiet);
+  assert.deepEqual(season.providers, { 'Book A': 1, Unspecified: 1 });
+  assert.equal(new Date(season.collectedAt).toISOString(), season.collectedAt);
+});

@@ -2,6 +2,7 @@
 
 import json
 import math
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -137,11 +138,41 @@ def source_entry(filename, language):
     }
 
 
+def read_refresh(directory, raw_fit, games_lined):
+    path = directory / "refresh_raw.txt"
+    if not path.exists():
+        return None
+
+    refresh = json.loads(path.read_text(encoding="utf-8"))
+    # An older sidecar can survive a rerun with identical rounded fit statistics.
+    if (
+        not isinstance(refresh, dict)
+        or path.stat().st_mtime_ns < (directory / "fit_raw.txt").stat().st_mtime_ns
+        or refresh.get("fit") != raw_fit
+    ):
+        raise ValueError("refresh metadata does not match the raw fit")
+    timestamp = refresh.get("collected_at", "")
+    if not isinstance(timestamp, str) or not timestamp.endswith("Z"):
+        raise ValueError("expected a UTC collection timestamp")
+    datetime.fromisoformat(timestamp[:-1] + "+00:00")
+    providers = refresh.get("providers")
+    if not isinstance(providers, dict) or any(
+        not name.strip() or type(count) is not int or count <= 0
+        for name, count in providers.items()
+    ) or sum(providers.values()) != games_lined:
+        raise ValueError("provider counts do not match lined games")
+    return {"collected_at": timestamp, "providers": providers}
+
+
 def build(directory=ROOT):
     def read(name):
         return (directory / name).read_text(encoding="utf-8")
 
-    fit = parse_fit(read("fit_raw.txt"))
+    raw_fit = read("fit_raw.txt").strip()
+    fit = parse_fit(raw_fit)
+    refresh = read_refresh(directory, raw_fit, fit["games_lined"])
+    if refresh:
+        fit["refresh"] = refresh
     rows = parse_ratings(read("ratings_raw.txt"))
     if fit["teams"] != len(rows):
         raise ValueError("team count differs between fit and ratings")

@@ -11,5 +11,10 @@ const outputs = formatOutputs(season, model);
 for (const [name, contents] of Object.entries(outputs)) {
   writeFileSync(new URL(`../${name}_raw.txt`, import.meta.url), contents);
 }
+// Keep provenance separate so the original eight-field fit remains readable.
+writeFileSync(
+  new URL('../refresh_raw.txt', import.meta.url),
+  JSON.stringify({ fit: outputs.fit, collected_at: season.collectedAt, providers: season.providers }),
+);
 console.error(`fit: ${outputs.fit}`);
 console.error(`Wrote raw files for ${model.d1.length} teams through ${season.through}`);

@@ -88,6 +88,7 @@ function applySummary(game, summary) {
   if (validNumber(odds?.spread) && validNumber(odds?.overUnder)) {
     game.spread = Number(odds.spread);
     game.total = Number(odds.overUnder);
+    game.provider = typeof odds.provider?.name === 'string' ? odds.provider.name.trim() : '';
   }
 }
 
@@ -115,5 +116,12 @@ export async function fetchSeason(through, request = getJSON, log = console.erro
   });
   log(`summaries done: ${games.length - failed} ok, ${failed} failed`);
   if (failed > 0.1 * games.length) throw new Error(`Refusing to fit: ${failed} failed summaries`);
-  return { teams, games, through };
+  const collectedAt = new Date().toISOString();
+  const providers = new Map();
+  for (const game of games) {
+    if (game.spread == null) continue;
+    const name = game.provider || 'Unspecified';
+    providers.set(name, (providers.get(name) ?? 0) + 1);
+  }
+  return { teams, games, through, collectedAt, providers: Object.fromEntries(providers) };
 }

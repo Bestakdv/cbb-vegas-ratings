@@ -72,3 +72,18 @@ class BuilderTests(unittest.TestCase):
                 build.build(root)
             for path, data in previous.items():
                 self.assertEqual(path.read_bytes(), data)
+
+    def test_refresh_metadata_must_match_the_fit(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            raw = "70|3|1|2|1|1|300|2026-10-30"
+            (root / "fit_raw.txt").write_text(raw)
+            self.assertIsNone(build.read_refresh(root, raw, 1))
+            refresh = {"collected_at": "2026-10-31T01:00:00Z", "providers": {"Book": 1}}
+            path = root / "refresh_raw.txt"
+            path.write_text(json.dumps({"fit": raw, **refresh}))
+            self.assertEqual(build.read_refresh(root, raw, 1), refresh)
+            with self.assertRaisesRegex(ValueError, "raw fit"):
+                build.read_refresh(root, "different", 1)
+            with self.assertRaisesRegex(ValueError, "provider counts"):
+                build.read_refresh(root, raw, 2)
