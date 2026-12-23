@@ -1,3 +1,26 @@
+# Biggest Movers
+
+## Purpose
+
+Let readers identify the largest changes in Vegas-implied team strength and inspect those teams without losing their place in the rankings.
+
+## Acceptance criteria
+
+- Add a collapsed Biggest Movers disclosure between the summary cards and the rankings on the Teams tab. Show the comparison date and a preview of the leading gain and loss. Preserve vertical space on small screens.
+- Show up to five national risers and five national fallers, independent of search, filters and sort order. Each entry shows national rank, team name, current AdjEM and signed change in points. Team buttons open the existing profile. Closing it restores focus and preserves table state.
+- Reuse the published Momentum baseline, two-decimal Change values and inclusive 0.50-point threshold. Sort gains largest first and losses most negative first. Break ties by better current national rank. Exclude missing, nonfinite and stable changes. Preserve input order.
+- Explain that this is a national comparison and show the date range. If one side has no qualifiers, explain why. If no comparable ratings exist, hide the disclosure and retain the existing unavailable message by the filters.
+- Use native keyboard controls, visible text and signs independent of color. Keep the two groups side by side on desktop and stack them on mobile. No new requests, model changes, snapshot changes or scheduling changes.
+
+## Verification loop
+
+1. Add failing tests for both thresholds, ordering, tied cutoffs, invalid values, empty groups and immutability. Implement and rerun.
+2. Independently reconstruct both lists using the dated snapshot and current ratings. Compare all displayed names, ranks, ratings and changes.
+3. Test desktop and mobile in a real browser, including keyboard activation, profile return, filter persistence, old markup, unavailable history and one-sided movement. Check existing matchup and bracket navigation.
+4. Fix discrepancies, repeat affected checks, then run both offline suites and inspect the final diff before committing.
+
+---
+
 # Matchup comparison
 
 ## Purpose
