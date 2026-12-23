@@ -1,9 +1,10 @@
 import json
 import unittest
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.publish_data import publish
+from scripts.publish_data import publish, publish_baseline
 
 
 class PublishTests(unittest.TestCase):
@@ -34,3 +35,24 @@ class PublishTests(unittest.TestCase):
                     self.assertEqual((root / "docs" / "data" / name).read_bytes(), content)
                     if expected == "Weekly":
                         self.assertEqual((snapshot / name).read_bytes(), content)
+
+    def test_momentum_uses_only_prior_saturdays_and_expires_stale_data(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            output = root / "docs" / "data" / "baseline.json"
+            output.parent.mkdir(parents=True)
+            for day in ("2026-12-12", "2026-12-17", "2026-12-19"):
+                path = root / "data" / day / "ratings.json"
+                path.parent.mkdir(parents=True)
+                path.write_text(json.dumps({"rows": [{"team": "Duke", "adjem": 25}]}))
+
+            def baseline(through):
+                publish_baseline(root, date.fromisoformat(through))
+                return json.loads(output.read_text(encoding="utf-8"))
+
+            self.assertEqual(baseline("2026-12-19")["date"], "2026-12-12")
+            self.assertEqual(baseline("2026-12-22"), {
+                "date": "2026-12-19", "ratings": {"Duke": 25},
+            })
+            self.assertEqual(baseline("2026-12-29")["date"], "2026-12-19")
+            self.assertIsNone(baseline("2027-01-05"))
