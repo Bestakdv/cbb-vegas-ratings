@@ -1,0 +1,25 @@
+# Matchup comparison
+
+## Purpose
+
+Give readers a side-by-side view of the two selected teams using the same published Division I ratings as the matchup predictor. Keep the predicted scores, spread, total and win probability unchanged.
+
+## User experience
+
+- Place the comparison below the prediction in the Matchup tab. Use the selected team names and records as column headings, in Team A and Team B order.
+- Compare overall margin (AdjEM), offense (AdjO), defense (AdjD) and schedule strength (SOS). Show each value, national rank and a horizontal percentile bar. Explain the scale and that lower AdjD is better.
+- Use a semantic table with row and column headings. Provide numeric text for the bars and preserve readability at 390px and desktop widths. Long names must wrap without pushing the page sideways.
+- Team changes and bracket selections update both columns. Venue changes affect only the projection. Selecting the same team twice produces identical columns.
+
+## Data contract
+
+Use the current ratings feed and existing rank fields. For rank r among N teams, bar length is 100 × (N − r) / (N − 1), rounded to the nearest whole percent. First place maps to 100% and last to 0%. Published rank determines order even for tied displayed values. An unavailable value or invalid rank has no bar. A single-team cohort has no percentile.
+
+Use national ranks regardless of table filters. No fetches, dependencies, model changes, workflow changes or historical data edits are required. Keep the comparison outside the prediction's live region. Version changed assets together and support the previous page markup.
+
+## Verification loop
+
+1. Write tests for rank boundaries, invalid inputs, defense direction and published rank mappings. Confirm they fail before implementation.
+2. Implement the comparison and run both offline suites. Cross-check every team's four metrics against the published data.
+3. In a real browser, check desktop and mobile widths, combined filters, long names, same-team selections, both home options, neutral projections, bracket navigation and cached markup. Compare the prediction output to the original page for the same inputs.
+4. Fix any discrepancies and repeat affected checks. Commit only after the final build passes.
