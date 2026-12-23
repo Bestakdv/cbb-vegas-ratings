@@ -31,7 +31,9 @@ flowchart LR
 
 ### 1. Turn lines into implied scores
 
-The pipeline reads the first odds entry in each ESPN game summary. A game enters the fit when that entry has both a spread and a total. The pipeline does not check which sportsbook supplied the line or whether it was the closing price.
+The pipeline reads the first odds entry in each ESPN game summary. A game enters the fit when that entry has both a spread and a total. The dashboard reports the provider names ESPN supplies for those entries. Unnamed providers count as Unspecified. The pipeline does not verify closing prices.
+
+The header shows the game date and when ESPN collection finished, in Eastern time. The December 23 data predates collection tracking, so its saved time comes from the original data commit. Older snapshots can lack both fields. The Node pipeline writes the UTC collection time and provider counts to `refresh_raw.txt`. The builder checks them against the raw fit before adding them to `fit.json`.
 
 For example, a home favorite of six points with a total of 150 implies a 78–72 score. With home spread *s* (negative for a home favorite) and total *T*, the two scores are
 

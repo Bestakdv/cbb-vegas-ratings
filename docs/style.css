@@ -62,7 +62,10 @@ h2 { font-size: 1.22rem; margin-bottom: 14px; }
 .masthead { background: var(--navy); color: white; }
 .brand { display: flex; align-items: center; gap: 12px; padding: 20px 0 12px; }
 .ball { height: auto; }
-#through { font-size: 0.85rem; margin: 0 0 0 auto; color: #c8d6e9; }
+#through { font-size: 0.85rem; margin: 0 0 0 auto; color: #c8d6e9; line-height: 1.5; }
+.line-sources { margin: 0 0 16px; font-size: 0.85rem; color: var(--muted); overflow-wrap: anywhere; }
+.line-sources summary { cursor: pointer; color: var(--accent); }
+.line-sources p { margin: 6px 0 0; }
 .tabs { display: flex; gap: 24px; }
 .tabs button {
   background: none; color: #c8d6e9; border: 0; border-bottom: 3px solid transparent;

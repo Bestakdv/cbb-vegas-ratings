@@ -1,6 +1,7 @@
 // CBB Vegas Ratings dashboard.
 // All data is rendered with textContent, never innerHTML.
 import { $, el } from './dom.js';
+import { coverageLabel, providerLabel, refreshLabel } from './freshness.mjs';
 import { initMatchup } from './matchup-view.js?v=5';
 import { initRankings } from './rankings-view.js?v=5';
 import { initConferences } from './conferences.js?v=4';
@@ -23,11 +24,14 @@ function renderHeader(fit, rows) {
     `${leader.team} is No. 1 at ${formatSignedNumber(leader.adjem, 2)}, ${(leader.adjem - runnerUp.adjem).toFixed(2)} points ahead of ${runnerUp.team}. ` +
     `${fit.swing_flagged} teams are flagged as inconsistent against the spread.`;
   $('through').textContent = `Through ${formatDate(fit.through)}. ${fit.teams} D1 teams.`;
+  $('through').append(el('br'), refreshLabel(fit.refresh));
+  const providers = $('line-providers');
+  if (providers) providers.textContent = providerLabel(fit);
   const kpis = [
     [
       'Games with lines',
       formatInteger(fit.games_lined),
-      `of ${formatInteger(fit.games_all)} games since Oct 30`,
+      `of ${formatInteger(fit.games_all)} · ${coverageLabel(fit)}`,
     ],
     ['Home-court edge', `${formatSignedNumber(fit.hca, 2)} pts`, 'fit from the lines alone'],
     ['Average team score', formatNumber(fit.mu, 1), 'points per team per game'],
