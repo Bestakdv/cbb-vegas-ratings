@@ -1,11 +1,39 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { easternDate, fetchSeason } from '../scripts/espn.mjs';
+import { easternDate, fetchSeason, lineHistory } from '../scripts/espn.mjs';
 import { fitRatings } from '../scripts/model.mjs';
 import { formatOutputs } from '../scripts/ratings.mjs';
 
 const through = '2026-11-01';
 const quiet = () => {};
+
+test('line history waits for finals, keeps zeroes and preserves completed games', async () => {
+  const odds = {
+    provider: { name: ' Book A ' },
+    pointSpread: { home: { open: { line: 'PK' }, close: { line: '+2.5' } } },
+    total: { over: { open: { line: 'o150' }, close: { line: 'o148.5' } } },
+  };
+  const load = (status, entry) => fetchSeason('2026-10-30', async path =>
+    path.startsWith('scoreboard') ? { events: [event('1', 1, 2, 0, 0, status)] }
+      : { pickcenter: [entry] }, quiet);
+  const pending = lineHistory(await load('STATUS_SCHEDULED', odds));
+  assert.equal(pending[0].provider, 'Book A');
+  assert.equal(pending[0].open_spread, 0);
+  assert.equal(pending[0].current_spread, 2.5);
+  assert.equal(pending[0].close_spread, null);
+  assert.equal(pending[0].total_change, null);
+  const final = lineHistory(await load('STATUS_FINAL', odds), pending);
+  assert.equal(final.length, 1);
+  assert.equal(final[0].spread_change, 2.5);
+  assert.equal(final[0].total_change, -1.5);
+  assert.equal(final[0].current_total, null);
+  const missing = await load('STATUS_FINAL', {});
+  assert.deepEqual(lineHistory(missing, final), final);
+  assert.equal(lineHistory(missing, pending)[0].close_total, null);
+  assert.equal(lineHistory(missing)[0].open_total, null);
+  const partial = { provider: { name: 'Book B' }, pointSpread: { home: { close: { line: '-3' } } } };
+  assert.equal(lineHistory(await load('STATUS_FINAL', partial), pending)[0].spread_change, null);
+});
 
 function competitor(id, homeAway, score) {
   const conferenceId = { 1: 2, 2: 2, 3: 3, 4: 99 }[id];

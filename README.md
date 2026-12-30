@@ -31,7 +31,13 @@ flowchart LR
 
 ### 1. Turn lines into implied scores
 
-The pipeline reads the first odds entry in each ESPN game summary. A game enters the fit when that entry has both a spread and a total. The dashboard reports the provider names ESPN supplies for those entries. Unnamed providers count as Unspecified. The pipeline does not verify closing prices.
+The pipeline reads the first odds entry in each ESPN game summary. A game enters the fit when that entry has both a spread and a total. The dashboard reports the provider names ESPN supplies for those entries. Unnamed providers count as Unspecified. The fit still uses the top-level spread and total, which can change before tipoff.
+
+### Opening and closing lines
+
+Each refresh updates [the 2026–27 line archive](data/lines-2026.jsonl) with one JSON object per ESPN event ID. The filename uses the season's starting year. Each row includes the game date, teams and IDs, neutral-site flag, game status, sportsbook and UTC collection time. The timestamp records when the batch was collected. ESPN's historical quotes do not establish when each price was posted.
+
+The archive reads the home spread and over total from ESPN's explicit `open` and `close` fields. Before a game is final, ESPN's `close` values go into `current_spread` and `current_total` only. For finals, each change equals closing minus opening. A move from -2 to -5 gives a spread change of -3, toward the home team. Missing values stay null. Refreshes retain complete finals and retry incomplete records. The archive keeps endpoints only, so it cannot reconstruct intermediate price changes.
 
 The header shows the game date and when ESPN collection finished, in Eastern time. The December 23 data predates collection tracking, so its saved time comes from the original data commit. Older snapshots can lack both fields. The Node pipeline writes the UTC collection time and provider counts to `refresh_raw.txt`. The builder checks them against the raw fit before adding them to `fit.json`.
 
@@ -152,7 +158,7 @@ The Node script fetches games and fits the model. It stops if a scoreboard reque
 
 To preview the dashboard with the committed data, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` from the repository root and open [localhost](http://127.0.0.1:8000/). To preview a fresh fit, copy all three generated JSON files into `docs/data/` together.
 
-An external cron job triggers the [refresh workflow](.github/workflows/refresh.yml) daily via `workflow_dispatch`. It commits changes to `docs/data/` and saves a dated snapshot in `data/YYYY-MM-DD/` on Saturdays. You can also run it manually from the Actions tab.
+An external cron job triggers the [refresh workflow](.github/workflows/refresh.yml) daily via `workflow_dispatch`. It commits changes to `docs/data/` and the season line archive and saves a dated snapshot in `data/YYYY-MM-DD/` on Saturdays. You can also run it manually from the Actions tab.
 
 Run both test suites offline from the repository root. They check the pipeline against fixed game inputs, verify projections against saved snapshots and cover dashboard sorting, filters, bracket advancement and snapshot publication.
 
@@ -166,7 +172,7 @@ python -m unittest discover -s test
 - **Early-season noise:** most teams have under ten lined games in December, so ratings and especially consistency rankings move a lot week to week.
 - **No pace split:** totals mix tempo and efficiency, so AdjTot is a proxy rather than true possessions.
 - **Market coverage** is limited to one odds entry per game. The model does not average across sportsbooks.
-- **Next:** use the weekly snapshots to measure how well each week's ratings predict the next week's closing lines, add opening-vs-closing line movement, and use the ratings as a baseline feature for a separate game-prediction model aimed at prediction markets.
+- **Next:** use the weekly snapshots to measure how well each week's ratings predict the next week's closing lines, analyze opening-to-closing movement, and use the ratings as a baseline feature for a separate game-prediction model aimed at prediction markets.
 
 ## Tech
 

@@ -1,12 +1,18 @@
 // Run with Node 20+ before build.py. No output is written until the full fit succeeds.
-import { writeFileSync } from 'node:fs';
-import { easternDate, fetchSeason } from './espn.mjs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { easternDate, fetchSeason, lineHistory, SEASON_START } from './espn.mjs';
 import { fitRatings } from './model.mjs';
 import { formatOutputs } from './ratings.mjs';
 
 const season = await fetchSeason(easternDate());
 const model = fitRatings(season);
 const outputs = formatOutputs(season, model);
+
+const archive = new URL(`../data/lines-${SEASON_START.slice(0, 4)}.jsonl`, import.meta.url);
+const previous = existsSync(archive) ? readFileSync(archive, 'utf8').trim().split('\n').map(JSON.parse) : [];
+const lines = lineHistory(season, previous);
+writeFileSync(archive, lines.map(row => JSON.stringify(row)).join('\n') + '\n');
+console.error(`Archived lines for ${lines.length} games`);
 
 for (const [name, contents] of Object.entries(outputs)) {
   writeFileSync(new URL(`../${name}_raw.txt`, import.meta.url), contents);
