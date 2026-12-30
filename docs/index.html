@@ -7,11 +7,11 @@
 <meta name="description" content="NCAA Division I men's basketball team and conference rankings, matchup predictions and a projected March Madness bracket based on market spreads and totals.">
 <meta name="color-scheme" content="light dark">
 <link rel="icon" type="image/svg+xml" href="basketball.svg">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 <link rel="stylesheet" href="bracket.css">
 <link rel="stylesheet" href="profile.css">
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
-<script type="module" src="app.js?v=7"></script>
+<script type="module" src="app.js?v=8"></script>
 </head>
 <body>
 <header class="masthead">
@@ -26,6 +26,7 @@
       <button role="tab" id="tab-conferences" aria-controls="panel-conferences" aria-selected="false">Conferences</button>
       <button role="tab" id="tab-matchup" aria-controls="panel-matchup" aria-selected="false">Matchup</button>
       <button role="tab" id="tab-games" aria-controls="panel-games" aria-selected="false">Slate</button>
+      <button role="tab" id="tab-movement" aria-controls="panel-movement" aria-selected="false">Line Movement</button>
       <button role="tab" id="tab-bracket" aria-controls="panel-bracket" aria-selected="false">March Madness</button>
       <button role="tab" id="tab-how" aria-controls="panel-how" aria-selected="false">How it works</button>
     </div>
@@ -148,6 +149,34 @@
         <tbody id="slate-body"></tbody>
       </table>
     </div>
+  </section>
+
+  <section class="card" id="panel-movement" role="tabpanel" aria-labelledby="tab-movement" tabindex="0" hidden>
+    <h2>Line movement</h2>
+    <p>Spreads are for the second team listed. A move from −2 to −5 is a change of −3 points toward that team. A positive total change means the market expected more points.</p>
+    <p class="note">ESPN reports these lines. Some unusually large moves may reflect a reversed opening spread.</p>
+    <div class="filters">
+      <label class="field">Team<input id="movement-team" type="search" placeholder="Either team"></label>
+      <label class="field">Game date<select id="movement-date"><option value="">All dates</option></select></label>
+      <label class="field">Sort by<select id="movement-sort">
+        <option value="date">Newest games</option>
+        <option value="spread_change">Largest spread move</option>
+        <option value="total_change">Largest total move</option>
+      </select></label>
+    </div>
+    <p class="count" id="movement-count" role="status">Loading line history…</p>
+    <div class="table-wrap" id="movement-wrap" hidden>
+      <table aria-label="Opening and closing lines for completed games">
+        <thead><tr>
+          <th>Game</th><th>Date</th>
+          <th class="num">Open spread</th><th class="num">Close spread</th><th class="num">Change</th>
+          <th class="num">Open total</th><th class="num">Close total</th><th class="num">Change</th>
+          <th>Sportsbook</th>
+        </tr></thead>
+        <tbody id="movement-body"></tbody>
+      </table>
+    </div>
+    <button id="movement-more" hidden>Show more games</button>
   </section>
 
   <section class="card" id="panel-bracket" role="tabpanel" aria-labelledby="tab-bracket" tabindex="0" hidden>

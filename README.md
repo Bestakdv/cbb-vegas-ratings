@@ -107,7 +107,9 @@ win_prob      = Phi(margin / 11)
 
 Add half the home-court advantage to the home team's score and subtract half from the visitor's. On a neutral floor the adjustment is zero. `Phi` is the standard normal cumulative distribution function.
 
-The slate compares projections with the lines available on the refresh date. Those lines already contribute to the fit. Spread and total RMSE measure how closely the model reproduces the market across the fitted games. Testing future accuracy requires games held out of the fit.
+The [slate](https://bestakdv.github.io/cbb-vegas-ratings/#games) shows opening spreads and totals below the market prices captured at refresh time. [Line Movement](https://bestakdv.github.io/cbb-vegas-ratings/#movement) compares openers with closing prices for completed games. Filter by team or date and sort by the size of either change. Some extreme changes may reflect reversed opening spreads in ESPN's data.
+
+The refresh prices already contribute to the fit. Spread and total RMSE measure how closely the model reproduces the market across the fitted games. Testing future accuracy requires games held out of the fit.
 
 ### 6. Project March Madness
 

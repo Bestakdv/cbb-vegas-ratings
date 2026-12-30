@@ -169,6 +169,11 @@ th[aria-sort="descending"]::after { content: " \25BC"; font-size: 0.65rem; }
 #panel-matchup .field { flex: 1; min-width: 0; }
 #panel-matchup select { min-width: 0; }
 #panel-games .table-wrap { margin-top: 12px; }
+#panel-movement .filters { margin-top: 14px; }
+.opener { font-size: 0.78rem; color: var(--muted); }
+#movement-more { margin-top: 12px; padding: 6px 12px; background: var(--surface); color: var(--accent); border: 1px solid var(--axis); border-radius: 8px; }
+#movement-wrap tr > :first-child { position: sticky; left: 0; background: var(--surface); box-shadow: 1px 0 var(--grid); white-space: normal; min-width: 120px; max-width: 32vw; }
+#movement-wrap td:first-child { font-weight: 600; }
 .site { border: 0; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
 .site legend { color: var(--muted); font-size: 0.8rem; padding: 0; margin-bottom: 4px; }
 .pred .scores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
@@ -241,6 +246,7 @@ footer { color: var(--muted); font-size: 0.82rem; margin-top: 24px; }
   #through { width: 100%; margin-left: 40px; font-size: 0.78rem; }
   .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
   .tabs button { font-size: 0.8rem; padding: 10px 0; }
+  .tabs button:last-child:nth-child(7) { grid-column: 1 / -1; }
   .tabs button[aria-selected="true"] { background: #203653; }
 }
 @media (max-width: 520px) {
