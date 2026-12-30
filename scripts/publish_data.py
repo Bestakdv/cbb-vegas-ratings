@@ -49,6 +49,32 @@ def publish_history(root, through):
     output.write_text(json.dumps(history, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def publish_lines(root, through):
+    season_year = through.year if through.month >= 10 else through.year - 1
+    archive = root / "data" / f"lines-{season_year}.jsonl"
+    rows = []
+    if archive.exists():
+        with archive.open(encoding="utf-8") as source:
+            for line in source:
+                game = json.loads(line)
+                if game["date"] > through.isoformat():
+                    continue
+                final = game["status"] == "STATUS_FINAL"
+                if not final and game["date"] != through.isoformat():
+                    continue
+                if game["open_spread"] is None and game["open_total"] is None:
+                    continue
+                row = {key: game[key] for key in (
+                    "date", "home", "away", "neutral", "provider", "open_spread", "open_total",
+                )}
+                if final:
+                    for key in ("close_spread", "close_total", "spread_change", "total_change"):
+                        row[key] = game[key]
+                rows.append(row)
+    output = root / "docs" / "data" / "lines.json"
+    output.write_text(json.dumps({"rows": rows}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def publish(root, snapshot=False):
     def first_row(name):
         return json.loads((root / name).read_text(encoding="utf-8"))["rows"][0]
@@ -67,6 +93,7 @@ def publish(root, snapshot=False):
 
     publish_baseline(root, through)
     publish_history(root, through)
+    publish_lines(root, through)
     return {
         "kind": "Weekly" if save_snapshot else "Daily",
         "date": through.isoformat(),

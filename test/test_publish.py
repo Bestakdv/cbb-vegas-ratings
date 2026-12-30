@@ -4,10 +4,35 @@ from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from scripts.publish_data import publish, publish_baseline, publish_history
+from scripts.publish_data import publish, publish_baseline, publish_history, publish_lines
 
 
 class PublishTests(unittest.TestCase):
+    def test_lines_keep_slate_openers_and_only_show_changes_for_finals(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "data").mkdir()
+            (root / "docs/data").mkdir(parents=True)
+            game = {
+                "home": "A", "away": "B", "neutral": True, "provider": "Book",
+                "open_spread": 0, "open_total": 145, "close_spread": -2, "close_total": 145,
+                "spread_change": -2, "total_change": 0,
+            }
+            archive = root / "data/lines-2026.jsonl"
+            archive.write_text("\n".join(json.dumps(dict(game, date=day, status=status))
+                                         for day, status in [
+                                             ("2026-12-31", "STATUS_FINAL"),
+                                             ("2027-01-01", "STATUS_SCHEDULED"),
+                                             ("2027-01-02", "STATUS_FINAL"),
+                                         ]), encoding="utf-8")
+            publish_lines(root, date(2027, 1, 1))
+            final, pending = json.loads((root / "docs/data/lines.json").read_bytes())["rows"]
+            self.assertEqual(final["spread_change"], -2)
+            self.assertEqual(final["total_change"], 0)
+            self.assertEqual(pending["open_spread"], 0)
+            self.assertNotIn("close_spread", pending)
+            self.assertNotIn("total_change", pending)
+
     def test_snapshot_uses_the_fit_date_or_manual_override(self):
         for date, manual, expected in [
             ("2026-12-18", False, "Daily"),
